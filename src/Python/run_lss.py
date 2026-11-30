@@ -1270,16 +1270,35 @@ def run_kilosort_with_drift_plots(settings, probe_name=None, results_dir=None,
 
     st, tF, _, _ = lss_kilosort.detect_spikes(ops, results_dir, device, bfile, tic0=tic0)
     clu, Wall = cluster_spikes(st, tF, ops, device, bfile, tic0=tic0)
-    lss_kilosort.save_cluster_centroids(results_dir, st, clu, tF, ops)
+    centroids = lss_kilosort.save_cluster_centroids(results_dir, st, clu, tF, ops)
     save_sorting(ops, results_dir, st, clu, tF, Wall, bfile.imin, tic0,
                  save_extra_vars=True)
 
-    save_match_baseline(ops, results_dir, st, clu)
+    save_match_baseline(ops, results_dir, st, tF, centroids)
 
     return drift_snapshot
 
 
-def save_match_baseline(ops, results_dir, st, clu):
+def live_cluster_assignment(xs, ys, centroids, chunk=65536):
+    """
+    Final-cluster index the LIVE sorter would give each spike: the nearest (x, y)
+    centroid, first one on ties -- LiveSorter::closestCluster. `centroids` is
+    [T, 2] in the order of oss_input/cluster_centroids.npy, so the returned index
+    is the live template_id.
+    """
+    xs = np.asarray(xs, dtype=np.float32)
+    ys = np.asarray(ys, dtype=np.float32)
+    cx = np.asarray(centroids[:, 0], dtype=np.float32)
+    cy = np.asarray(centroids[:, 1], dtype=np.float32)
+    out = np.empty(xs.shape[0], dtype=np.int64)
+    for i in range(0, xs.shape[0], chunk):
+        dx = xs[i:i + chunk, None] - cx[None, :]
+        dy = ys[i:i + chunk, None] - cy[None, :]
+        out[i:i + chunk] = np.argmin(dx * dx + dy * dy, axis=1)
+    return out
+
+
+def save_match_baseline(ops, results_dir, st, tF, centroids):
     """
     Per-final-cluster match strength measured on the TRAINING recording, so the
     live sorter can report each unit as a percentage of how well Kilosort itself
@@ -1293,8 +1312,20 @@ def save_match_baseline(ops, results_dir, st, clu):
       sqrt(Cf) = B/||U|| = amp * sqrt(nm)
     and dividing by Th_learned puts it on the same >= 1.0 scale the live sorter
     reports. Same formula, same Th, same templates -> directly comparable.
+
+    Spikes are grouped the way the LIVE sorter groups them -- nearest (x, y)
+    centroid (closestCluster) -- not by Kilosort's cluster label. The two agree
+    for only about two thirds of spikes, so a baseline grouped by Kilosort's
+    label is a median over a different set of spikes than the live median it is
+    compared with, which gives each unit a permanent offset from 100%.
+
+    centroids: the {cluster: (x, y)} dict from save_cluster_centroids. Its
+    order is the order curate_oss_input_dir writes to cluster_centroids.npy,
+    so entry i here is live template_id i. A unit that no training spike lands
+    nearest to gets 0 (= no baseline).
     """
     from pathlib import Path
+    from kilosort.postprocessing import compute_spike_positions
     results_dir = Path(results_dir)
     try:
         Wall3 = np.load(results_dir / 'Wall3.npy')          # [unclu_T, K, C]
@@ -1307,36 +1338,41 @@ def save_match_baseline(ops, results_dir, st, clu):
         print("[MatchBaseline] Th_learned is not positive; skipping baseline export.")
         return
 
-    st  = np.asarray(st)
-    clu = np.asarray(clu).astype(np.int64)
-    if st.shape[0] != clu.shape[0]:
-        print(f"[MatchBaseline] st ({st.shape[0]}) and clu ({clu.shape[0]}) "
+    cent = np.asarray([v for v in centroids.values()], dtype=np.float32).reshape(-1, 2)
+    nClusters = cent.shape[0]
+    if nClusters == 0:
+        print("[MatchBaseline] no cluster centroids; skipping baseline export.")
+        return
+
+    xs, ys = compute_spike_positions(st, tF, ops)
+    st = _to_numpy(st)
+    if st.shape[0] != len(xs):
+        print(f"[MatchBaseline] st ({st.shape[0]}) and spike positions ({len(xs)}) "
               f"lengths disagree; skipping baseline export.")
         return
+    live_clu = live_cluster_assignment(xs, ys, cent)
 
     nm = (Wall3.astype(np.float64) ** 2).reshape(Wall3.shape[0], -1).sum(axis=1)
 
     tmpl = st[:, 1].astype(np.int64)
     amp  = st[:, 2].astype(np.float64)
     ok   = (tmpl >= 0) & (tmpl < nm.shape[0])
-    scores = np.zeros(st.shape[0], dtype=np.float64)
-    scores[ok] = amp[ok] * np.sqrt(nm[tmpl[ok]]) / Th
+    scores = amp[ok] * np.sqrt(nm[tmpl[ok]]) / Th
+    grp = live_clu[ok]
 
-    nClusters = int(clu.max()) + 1 if clu.size else 0
+    order = np.argsort(grp, kind='stable')
+    grp, scores = grp[order], scores[order]
+    bounds = np.searchsorted(grp, np.arange(nClusters + 1))
+    counts = np.diff(bounds)
     baseline = np.zeros(nClusters, dtype=np.float32)
-    counts   = np.zeros(nClusters, dtype=np.int64)
-    for c in range(nClusters):
-        sel = (clu == c) & ok
-        n = int(sel.sum())
-        counts[c] = n
-        if n:
-            baseline[c] = float(np.median(scores[sel]))
+    for c in np.flatnonzero(counts):
+        baseline[c] = float(np.median(scores[bounds[c]:bounds[c + 1]]))
 
     np.save(results_dir / 'match_baseline.npy', baseline)
     nz = counts > 0
     print(f"[MatchBaseline] {int(nz.sum())}/{nClusters} clusters, "
           f"median baseline {np.median(baseline[nz]) if nz.any() else float('nan'):.3f} "
-          f"(x detection threshold) -> match_baseline.npy")
+          f"(x detection threshold, live nearest-centroid grouping) -> match_baseline.npy")
 
 
 def _to_numpy(x, dtype=None):
