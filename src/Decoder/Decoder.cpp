@@ -38,12 +38,6 @@ Decoder::Decoder(std::vector<sockaddr_in> sorterImecAddrs, std::vector<sockaddr_
 	// thread for listening for ACKs from GUI
 	std::thread imecRetransThread = imecFm.retransmitterThread();
 	imecRetransThread.detach();
-
-	//  ---- Read in output and log file ----
-	m_fwOut.FileLoad(params.sSpikesFile);
-
-	m_fwLog.FileLoad(params.sLogFile);
-
 	// Connect to sorter so it has the decoder addresses
 	sendConnectMsg(&m_imecSock, sorterImecAddrs[params.uSelectedDevice], _DECODER_IMEC);
 	sendConnectMsg(&m_imecSock, sorterNidqAddrs[params.uSelectedDevice], _DECODER_NIDQ);
@@ -68,9 +62,6 @@ Decoder::Decoder(std::vector<sockaddr_in> sorterImecAddrs, std::vector<sockaddr_
 
 Decoder::~Decoder()
 {
-	m_fwOut.FileClose();
-	m_fwEvent.FileClose();
-	m_fwLog.FileClose();
 };
 
 void Decoder::spikeReceiver() {

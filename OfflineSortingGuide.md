@@ -197,9 +197,10 @@ BASE_PATH/
 +-- oss_input/                 <- Unchanged (LSS reads at startup)
 +-- cuda_output/               <- WRITTEN CONTINUOUSLY by the GPU sorter
 |   +-- spikeOutput.txt        Each line: sample_time, template_id,
-|                              amplitude, y_position
-+-- decoder_input/             <- Spike output of this session; a later session's
-    +-- spikeOutput.txt           logreg SDM processor can train on it
+|                              amplitude, y_position. A later session's
+|                              logreg SDM processor can train on this file.
++-- decoder_input/             <- Decoder work folder
+    +-- sdm_binnedSpikes.txt
 ```
 
 ---
@@ -231,6 +232,6 @@ BASE_PATH/
 ├── cuda_output/                     <- Real-time spike detections
 │   └── spikeOutput.txt
 │
-└── decoder_input/                   <- Decoder I/O
-    └── spikeOutput.txt
+└── decoder_input/                   <- Decoder work folder
+    └── sdm_binnedSpikes.txt
 ```

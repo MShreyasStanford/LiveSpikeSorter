@@ -40,21 +40,13 @@ InputGUI::InputGUI(InputParameters cmdLineParams)
 		: cmdLineParams.sEventFile;
 
 	Params.sDecoderInputFolder = cmdLineParams.sDecoderInputFolder;
+	
+	// decoder input folder 
+	Params.sDecoderWorkFolder = cmdLineParams.sDecoderWorkFolder;
 
-	Params.sDecoderWorkFolder =
-		cmdLineParams.sDecoderWorkFolder.empty()
-		? std::string(_FILE_PATH) + _FOLDER "output\\"
-		: cmdLineParams.sDecoderWorkFolder;
-
-	Params.sSpikesFile =
-		cmdLineParams.sSpikesFile.empty()
-		? Params.sDecoderWorkFolder + "spikeOutput.txt"
-		: cmdLineParams.sSpikesFile;
-
-	Params.sLogFile =
-		cmdLineParams.sLogFile.empty()
-		? Params.sDecoderWorkFolder + "log.txt"
-		: cmdLineParams.sLogFile;
+	// Unused
+	Params.sSpikesFile = cmdLineParams.sSpikesFile;
+	Params.sLogFile = cmdLineParams.sLogFile;
 
 	Params.sdmIP = cmdLineParams.sdmIP;
 	Params.sdmPort = cmdLineParams.sdmPort;

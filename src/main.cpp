@@ -460,8 +460,6 @@ int main(int argc, char* argv[]) {
 		ensureDir(params.mapOSSOutputFolders[deviceIndex]);
 		ensureDir(params.mapDecoderInputFolders[deviceIndex]);
 	}
-	if (!params.sDecoderWorkFolder.empty())
-		fs::create_directories(fs::path(params.sDecoderWorkFolder));
 
 	// Start the main server and perform handshakes with spikesorter
 	std::cout << "Starting Main Server." << std::endl;

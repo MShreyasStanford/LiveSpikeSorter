@@ -6,7 +6,6 @@
 #include <memory>
 #include <thread>
 #include "SdmProcessor.h"
-#include "../Helpers/FileWriter.h"
 #include "../Networking/Sock.h"
 #include "../Networking/sorterParameters.h"
 #include "../Networking/spikesPayload.h"
@@ -55,11 +54,6 @@ private:
 	float m_sdmSamplingRateHz;
 
 	bool readFromFile;
-
-	// File writing helper objects
-	FileWriter 			m_fwOut;				// File writer to record spikes
-	FileWriter 			m_fwEvent;				// File writer to record stimulus event times and labels
-	FileWriter 			m_fwLog;				// File writer to record log
 };
 
 #endif /* DECODER_H_ */
