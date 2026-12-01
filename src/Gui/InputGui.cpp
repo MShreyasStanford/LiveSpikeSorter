@@ -3,6 +3,7 @@
 #include <ImGUI/imgui.h>
 #include <ImGUI/imgui_stdlib.h>
 
+#include "../Decoder/SdmProcessor.h" 
 #include "../Networking/NetworkHelpers.h"
 #include "../Helpers/GuiHelpers.h"
 #include "InputGui.h"
@@ -39,33 +40,20 @@ InputGUI::InputGUI(InputParameters cmdLineParams)
 		: cmdLineParams.sEventFile;
 
 	Params.sDecoderInputFolder = cmdLineParams.sDecoderInputFolder;
+	
+	// decoder input folder 
+	Params.sDecoderWorkFolder = cmdLineParams.sDecoderWorkFolder;
 
-	Params.sDecoderWorkFolder =
-		cmdLineParams.sDecoderWorkFolder.empty()
-		? std::string(_FILE_PATH) + _FOLDER "output\\"
-		: cmdLineParams.sDecoderWorkFolder;
-
-	Params.sSpikesFile =
-		cmdLineParams.sSpikesFile.empty()
-		? Params.sDecoderWorkFolder + "spikeOutput.txt"
-		: cmdLineParams.sSpikesFile;
-
-	Params.sLogFile =
-		cmdLineParams.sLogFile.empty()
-		? Params.sDecoderWorkFolder + "log.txt"
-		: cmdLineParams.sLogFile;
+	// Unused
+	Params.sSpikesFile = cmdLineParams.sSpikesFile;
+	Params.sLogFile = cmdLineParams.sLogFile;
 
 	Params.sdmIP = cmdLineParams.sdmIP;
 	Params.sdmPort = cmdLineParams.sdmPort;
 	Params.vSdmActivitySubset = cmdLineParams.vSdmActivitySubset;
-	Params.sdmTriggerZ = cmdLineParams.sdmTriggerZ;
-	Params.sdmBaselineMinSeconds = cmdLineParams.sdmBaselineMinSeconds;
 	Params.sdmTriggerBinMs = cmdLineParams.sdmTriggerBinMs;
 	Params.sdmProcessorType = cmdLineParams.sdmProcessorType;
-	Params.sSdmSpikesFile = cmdLineParams.sSdmSpikesFile;
-	Params.sSdmEventFile = cmdLineParams.sSdmEventFile;
-	Params.sSdmDecoderWorkFolder = cmdLineParams.sSdmDecoderWorkFolder;
-	Params.sdmDecoderWindowMs = cmdLineParams.sdmDecoderWindowMs;
+	Params.mapSdmParams = cmdLineParams.mapSdmParams;  
 
 	/* -------- device selection -------- */
 	Params.vSelectedDevices = cmdLineParams.vSelectedDevices;
@@ -77,6 +65,7 @@ InputGUI::InputGUI(InputParameters cmdLineParams)
 	Params.mapDecoderInputFolders = cmdLineParams.mapDecoderInputFolders;
 	Params.mapSpikeFiles = cmdLineParams.mapSpikeFiles;
 	Params.mapOSSOutputFolders = cmdLineParams.mapOSSOutputFolders;
+	Params.mapDeviceSubstreams = cmdLineParams.mapDeviceSubstreams;
 
 	/* Fill in missing keys (if any) */
 	auto ensure_key = [&](auto& m, const std::string& def_val)
@@ -91,10 +80,19 @@ InputGUI::InputGUI(InputParameters cmdLineParams)
 	ensure_key(Params.mapSpikeFiles, Params.sSpikesFile);
 	ensure_key(Params.mapOSSOutputFolders, Params.sOSSOutputFolder);
 
+	Params.bSkipInputGui = cmdLineParams.bSkipInputGui;
+	Params.sSpikeStreamAddr = cmdLineParams.sSpikeStreamAddr;
+
+	// Live drift estimation
+	Params.bDriftEstimation = cmdLineParams.bDriftEstimation;
+	Params.fDriftWindowSeconds = cmdLineParams.fDriftWindowSeconds;
+	Params.fDriftMaxShiftUm = cmdLineParams.fDriftMaxShiftUm;
+	Params.fDriftRetrainThresholdUm = cmdLineParams.fDriftRetrainThresholdUm;
+
 	// TODO: remove the marked entries from InputParameters and remove any dependencies on them
 	/* -------- fixed defaults -------- */
-	Params.sDataAccquisitionHost = _LOCAL_HOST;
-	Params.uDataAccquisitionPort = 4142;
+	Params.sDataAccquisitionHost = cmdLineParams.sDataAccquisitionHost.empty() ? _LOCAL_HOST : cmdLineParams.sDataAccquisitionHost;
+	Params.uDataAccquisitionPort = cmdLineParams.uDataAccquisitionPort != 0 ? cmdLineParams.uDataAccquisitionPort : 4142;
 	Params.fImecSamplingRate = 30000.f;
 	Params.fNidqSamplingRate = 25000.f;
 	Params.fThresholdStd = 3.f;
@@ -108,21 +106,14 @@ InputGUI::InputGUI(InputParameters cmdLineParams)
 	Params.iConvolutionTimes = 2; // remove, no longer needed
 	Params.iDownsampling = 1; // remove, no longer needed
 	Params.iMaxIts = 150; // remove, no longer needed
-	Params.iTimeBehind = 0;
+	Params.iTimeBehind = cmdLineParams.iTimeBehind;
 	Params.iAvgWindowTime = 5000;
 	Params.iRedundancy = 7;
 	Params.iSorterType = 0;
 	Params.iNumTemplates = 300;
 
-	Params.bSmallskip = false;
+	Params.bSmallskip = cmdLineParams.bSmallskip;
 	Params.bReadFromFile = false;
-	Params.bIsDecoding = false;
-	Params.bIsSendingFeedback = false;
-
-	/* Decoder window/bin */
-	Params.iWindowLength = 3000;
-	Params.iBinLength = 30;
-	Params.iWindowOffset = 4500;
 }
 
 
@@ -131,10 +122,10 @@ InputGUI::~InputGUI() {
 
 
 //A function to calculate the amount of memory that is used. THIS IS DEPRECATED AND IS NO LONGER ACCURATE.
-// TODO: Do the math for this for OnlineSpikesV2.cu, nearly all memory allocated for it should be found in OnlineSpikesV2MemoryList.h.
-// If someone actually wants to go and make this super extensible, I recommend using the X-macro defined in OnlineSpikesV2MemoryList.h
+// TODO: Do the math for this for LiveSorter.cu, nearly all memory allocated for it should be found in LiveSorterMemoryList.h.
+// If someone actually wants to go and make this super extensible, I recommend using the X-macro defined in LiveSorterMemoryList.h
 // to have an automatic memory calculator --- the calculation code will automatically update to reflect the addition or removal of memory
-// fields added to OnlineSpikesV2MemoryList.h. Look at OnlineSpikesV2::allocateMemory() to get an idea on how one would do this
+// fields added to LiveSorterMemoryList.h. Look at LiveSorter::allocateMemory() to get an idea on how one would do this
 double InputGUI::CalcBytes(long L, long C, long M, long MaxWin, long MinWin, long SpikesExpected) {
 	double Bytes = 0;
 	unsigned long long N = MaxWin + MinWin;
@@ -210,10 +201,6 @@ void InputGUI::gatherNetworkParameters() {
 }
 
 void InputGUI::gatherDataAccquisitionParameters() {
-	ImGui::Text("Input Folder:"); ImGui::SameLine();
-	HelpMarker("Folder containing the templates.npy, whitening_mat.npy, and channel_map.npy files.");
-	InputTextWithFileDialog("##Folder", &Params.sInputFolder, "Select##folderButton", Params.sInputFolder.c_str(), NULL, NULL, NULL, true);
-
 	ImGui::Text("Imec Sampling Rate (Hz):");
 	ImGui::InputFloat("##ImecSampRate", &Params.fImecSamplingRate, 100, 1000, "%.6f");
 
@@ -249,9 +236,21 @@ void InputGUI::gatherDataAccquisitionParameters() {
 		ImGui::InputInt("##Port", &temp2, 1, 100, 0);
 		Params.uDataAccquisitionPort = temp2;
 
-		ImGui::Text("Substream:"); ImGui::SameLine();
-		HelpMarker("What imec-probe are you using? E.g. if using imec4, set substream as 4");
-		ImGui::InputInt("##Substream", &Params.iSubstream);
+		// Mapping sorter to probe with multipule GPU
+		if (Params.vSelectedDevices.size() <= 1) {
+			ImGui::Text("Substream:"); ImGui::SameLine();
+			HelpMarker("What imec-probe are you using? E.g. if using imec4, set substream as 4");
+			if (!Params.vSelectedDevices.empty()) {
+				auto it = Params.mapDeviceSubstreams.find(Params.vSelectedDevices[0]);
+				if (it != Params.mapDeviceSubstreams.end())
+					Params.iSubstream = it->second;
+				ImGui::InputInt("##Substream", &Params.iSubstream);
+				Params.mapDeviceSubstreams[Params.vSelectedDevices[0]] = Params.iSubstream;
+			}
+			else {
+				ImGui::InputInt("##Substream", &Params.iSubstream);
+			}
+		}
 	}
 }
 
@@ -290,7 +289,7 @@ void InputGUI::gatherSpikeSorterParameters() {
 	ImGui::InputInt("##Redundancy", &Params.iRedundancy, 1, 5);
 
 	ImGui::Text("Time allowed to be behind");
-	ImGui::SameLine(); HelpMarker("The time (in ms) the onlinesorter is allowed to run behind. Normally the program, when it has a long batch, skips the next one. If this is set to a non-zero value the program instead of skipping a batch tries to keep up. Some batches are easier than others so there is a chance that it gets back to online. If it does get longer than the value specified it will start skipping batches. When a value of  > 100'000 gets specified it will always try to keep up and not skip any values.");
+	ImGui::SameLine(); HelpMarker("The time (in ms) the live sorter is allowed to run behind. Normally the program, when it has a long batch, skips the next one. If this is set to a non-zero value the program instead of skipping a batch tries to keep up. Some batches are easier than others so there is a chance that it gets back to online. If it does get longer than the value specified it will start skipping batches. When a value of  > 100'000 gets specified it will always try to keep up and not skip any values.");
 	ImGui::InputInt("##TimeBehind", &Params.iTimeBehind, 100, 500);
 
 	ImGui::Text("Spike Rate Average Time");
@@ -381,6 +380,15 @@ void InputGUI::gatherParallelizedOSSInputs() {
 				}
 			}
 			HelpMarker("Folder containing the templates.npy, whitening_mat.npy, and channel_map.npy files.");
+
+			std::string probeLabel = "Probe (imecN) for Device " + std::to_string(Params.vSelectedDevices[i]) + ": ";
+			ImGui::Text(probeLabel.c_str()); ImGui::SameLine();
+			auto it = Params.mapDeviceSubstreams.find(Params.vSelectedDevices[i]);
+			int probe = (it != Params.mapDeviceSubstreams.end()) ? it->second : Params.iSubstream;
+			ImGui::PushItemWidth(100);
+			ImGui::InputInt(("##Probe" + std::to_string(i)).c_str(), &probe);
+			ImGui::PopItemWidth();
+			Params.mapDeviceSubstreams[Params.vSelectedDevices[i]] = probe;
 		}
 	}
 }
@@ -389,78 +397,24 @@ void InputGUI::gatherDecoderParameters() {
 	ImGui::Text("Log file:");
 	ImGui::InputText("##LogFile", &Params.logFile);
 	*/
-	ImGui::Checkbox("Use real-time decoding.", &Params.bIsDecoding);
-	ImGui::SameLine(); HelpMarker("To use the decoder, first run the spikesorter for 10-20 minutes with this unchecked to produce a file called spike_output.txt. Then, run the spikesorter again with this box checked. The decoder will use spike_output as training data to train a real time classifier.");
-	if (!Params.bIsDecoding) {
-		ImGui::Text("Spike Sorter output data file:");
-		ImGui::SameLine(); HelpMarker("Once written, use this file as the decoder training data file.");
-		ImGui::InputText("##SpikeFile", &Params.sSpikesFile);
-	}
-	else {
-		ImGui::Text("Directory:");
-		ImGui::SameLine(); HelpMarker("Set the base directory. This will auto-populate the training data file, output folder, and event file paths.");
-		InputTextWithFileDialog("##Directory", &Params.sDecoderInputFolder, "Select##DirectoryButton", Params.sDecoderWorkFolder.c_str(), NULL, NULL, NULL, true);
-
-		if (!Params.sDecoderInputFolder.empty()) {
-			Params.sSpikesFile = Params.sDecoderInputFolder + "/spikeOutput.txt";
-			Params.sDecoderWorkFolder = Params.sDecoderInputFolder + "/";
-			Params.sEventFile = Params.sDecoderInputFolder + "/eventfile.txt";
-		}
-
-		ImGui::Text("Decoder training data file:");
-		ImGui::SameLine(); HelpMarker("Choose a Spike Sorter output data file to use as decoder training data.");
-		InputTextWithFileDialog("##dataFile", &Params.sSpikesFile, "Select##datafileButton", Params.sDecoderWorkFolder.c_str(), 1, txtFilterPattern, 0);
-
-		ImGui::Text("Decoder output folder:");
-		ImGui::SameLine(); HelpMarker("Folder where the Decoder will write output files (and temporary files).");
-		InputTextWithFileDialog("##workFolder", &Params.sDecoderWorkFolder, "Select##workFolderButton", Params.sDecoderWorkFolder.c_str(), NULL, NULL, NULL, true);
-
-		ImGui::Text("Stimulus Display training event file:");
-		InputTextWithFileDialog("##EventFile", &Params.sEventFile, "Select##eventFileButton", _FILE_PATH, 1, txtFilterPattern, 0);
-
-		ImGui::Text("Decoder window length:");
-		ImGui::SameLine(); HelpMarker("The decoder window length determines how much time the decoder trains and predicts on. (9000 streamSampleCounts / 30000 samples per second = 300 ms)");
-		ImGui::InputInt("##DecodeWindowLength", &Params.iWindowLength);
-
-		ImGui::Text("Decoder bin length:");
-		ImGui::SameLine(); HelpMarker("Every binLength stream sample counts, the windowLength long window shifts by binLength stream sample counts. (1500 streamSampleCounts / 30000 samples per second = 50 ms)");
-		ImGui::InputInt("##DecodeBinLength", &Params.iBinLength);
-
-		ImGui::Text("Decoder training window offset:");
-		ImGui::SameLine(); HelpMarker("The decoder training window offset determines the number of samples offset from the event time to train on. The effective window becomes [eventTime + offset - windowLength, eventTime + offset]  (4500 streamSampleCounts / 30000 samples per second = 150 ms)");
-		ImGui::InputInt("##DecodeWindowOffset", &Params.iWindowOffset);
-
-		ImGui::Checkbox("Send feedback", &Params.bIsSendingFeedback);
-	}
-
 	if (ImGui::CollapsingHeader("SDM Processor")) {
 		ImGui::Text("SDM Processor Type:");
-		ImGui::SameLine(); HelpMarker("Select the SDM processing strategy: 'zscore' for z-score baseline, 'logreg' for logistic regression, 'bincounts' for raw per-channel spike counts over TCP.");
-		bool isZscore = (Params.sdmProcessorType == "zscore");
-		bool isLogreg = (Params.sdmProcessorType == "logreg");
-		bool isBincounts = (Params.sdmProcessorType == "bincounts");
-		if (ImGui::RadioButton("Z-Score", isZscore)) Params.sdmProcessorType = "zscore";
-		ImGui::SameLine();
-		if (ImGui::RadioButton("Logistic Regression", isLogreg)) Params.sdmProcessorType = "logreg";
-		ImGui::SameLine();
-		if (ImGui::RadioButton("Bin Counts", isBincounts)) Params.sdmProcessorType = "bincounts";
+		ImGui::SameLine(); HelpMarker("How spikes become packets for the stimulus display machine. Settings for each processor are normally set in the Python launcher (src/Python/sdm_processors.py).");
+		const std::vector<std::string> names = registeredSdmProcessors();
+		for (size_t i = 0; i < names.size(); ++i) {
+			if (i > 0) ImGui::SameLine();
+			if (ImGui::RadioButton(names[i].c_str(), Params.sdmProcessorType == names[i]))
+				Params.sdmProcessorType = names[i];
+		}
 
-		if (Params.sdmProcessorType == "logreg") {
-			ImGui::Text("SDM Training Spikes File:");
-			ImGui::SameLine(); HelpMarker("Spike output file from a prior recording session (CSV: time,channel,amplitude).");
-			InputTextWithFileDialog("##SdmSpikesFile", &Params.sSdmSpikesFile, "Select##sdmSpikesButton", Params.sDecoderWorkFolder.c_str(), 1, txtFilterPattern, 0);
-
-			ImGui::Text("SDM Training Event File:");
-			ImGui::SameLine(); HelpMarker("Event file with labels (space-separated: time label, label = 0 or 1).");
-			InputTextWithFileDialog("##SdmEventFile", &Params.sSdmEventFile, "Select##sdmEventButton", Params.sDecoderWorkFolder.c_str(), 1, txtFilterPattern, 0);
-
-			ImGui::Text("SDM Decoder Work Folder:");
-			ImGui::SameLine(); HelpMarker("Folder for intermediate SDM decoder files.");
-			InputTextWithFileDialog("##SdmWorkFolder", &Params.sSdmDecoderWorkFolder, "Select##sdmWorkButton", Params.sDecoderWorkFolder.c_str(), NULL, NULL, NULL, true);
-
-			ImGui::Text("SDM Decoder Window (ms):");
-			ImGui::SameLine(); HelpMarker("Window length in milliseconds for the logistic regression feature vector.");
-			ImGui::InputInt("##SdmDecoderWindowMs", &Params.sdmDecoderWindowMs);
+		ImGui::Text("Processor settings (key = value):");
+		ImGui::SameLine(); HelpMarker("Passed to the processor as --sdm_param key=value. Empty until the launcher or command line sets them.");
+		for (auto& kv : Params.mapSdmParams) {
+			ImGui::Text("%s", kv.first.c_str());
+			ImGui::SameLine(220);
+			ImGui::PushItemWidth(540);
+			ImGui::InputText(("##sdm_param_" + kv.first).c_str(), &kv.second);
+			ImGui::PopItemWidth();
 		}
 	}
 }
