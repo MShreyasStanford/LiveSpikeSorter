@@ -16,7 +16,7 @@ You do not need Visual Studio, the CUDA toolkit, or cuDNN unless you build LSS f
 **2. Clone the repo and create the Python environment.** You can use [Miniforge](https://github.com/conda-forge/miniforge) (or any conda distribution). In your conda prompt:
 
 ```
-git clone -b lss-packaging https://github.com/e-konuk/LiveSpikeSorter.git
+git clone https://github.com/e-konuk/LiveSpikeSorter.git
 cd LiveSpikeSorter
 conda env create -f environment.yml
 ```
