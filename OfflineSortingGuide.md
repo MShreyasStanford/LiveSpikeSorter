@@ -1,51 +1,27 @@
-# Offline Spike Sorting - Setup & Run Guide
+# Offline Sorting Guide
 
-This guide covers running the Live Spike Sorter (LSS) against a previously recorded `.ap.bin` file. It assumes you already have the recording you want to sort and a Windows machine with a CUDA-capable GPU to run the sorter on.
+Run Live Spike Sorter (LSS) on a recording you already have. A SpikeGLX simulated probe replays the `.ap.bin`, so the pipeline runs as it would on the rig, with no hardware attached.
 
----
+- [Part A: Machine setup](#part-a-machine-setup) (once per machine)
+- [Part B: Launching LSS](#part-b-launching-lss)
+- [Part C: Launcher configuration](#part-c-launcher-configuration)
+- [Part D: Output](#part-d-output)
 
-## A - One-Time Machine Setup
+## Part A: Machine setup
 
-You only need to do these steps once per machine. Skip to [PART B](#part-b----session-workflow) if your machine is already set up. You do not need Visual Studio, the CUDA toolkit, or cuDNN unless you want to build LSS from source (see the README).
+You do not need Visual Studio, the CUDA toolkit, or cuDNN unless you build LSS from source
 
-### A1. CHECK YOUR GPU DRIVER
+**1. Check the GPU.** LSS needs Windows 10/11 and an NVIDIA GPU with compute capability 7.5 to 8.9 with driver 522.06 or newer. `nvidia-smi` shows both.
 
-LSS needs an NVIDIA GPU with compute capability 7.5 to 8.9 (RTX 20-, 30- and 40-series and their workstation equivalents) and driver 522.06 or newer. Check with:
-
-```
-nvidia-smi
-```
-
-### A2. CLONE THE LSS REPO
-
-Clone the LSS repo somewhere. Conventional location:
+**2. Clone the repo and create the Python environment.** You can use [Miniforge](https://github.com/conda-forge/miniforge) (or any conda distribution). In your conda prompt:
 
 ```
-C:\Users\<you>\source\repos\LiveSpikeSorter\
-```
-
-### A3. INSTALL SpikeGLX
-
-SpikeGLX is an external dependency, downloaded separately.
-
-- Download the latest release from <http://billkarsh.github.io/SpikeGLX/>, e.g. `App/Release_v20251218-api4.zip`
-- The extracted files contain two executables: `SpikeGLX_STD.exe` (needs NI-DAQ drivers) and `SpikeGLX_STD_NISIM.exe` (no such dependency). For offline replay with no NI hardware, you can use the latter.
-
-### A4. PYTHON ENVIRONMENT SETUP
-
-You can use [Miniforge](https://github.com/conda-forge/miniforge) (or any conda distribution). Then, from the repo root you cloned in A2, open a Miniforge Prompt and run:
-
-```
+git clone -b lss-packaging https://github.com/e-konuk/LiveSpikeSorter.git
+cd LiveSpikeSorter
 conda env create -f environment.yml
-conda activate lss
 ```
 
-This installs Python (3.10 – 3.12), PyTorch with CUDA 11.8, Kilosort 4.0.13, and the CUDA 11.8 / cuDNN 8.9.7 libraries that LSS runs on.
-
-### A5. DOWNLOAD LSS
-
-Download [`LiveSpikeSorter-win64.zip`](https://github.com/e-konuk/LiveSpikeSorter/releases/latest/download/LiveSpikeSorter-win64.zip) (the latest release; older versions are on the [Releases](https://github.com/e-konuk/LiveSpikeSorter/releases) page) and extract its files into `<repo>\bin\prebuilt\`, so that you have the following file structure:
-
+**3. Download LSS.** Extract the files in [`LiveSpikeSorter-win64.zip`](https://github.com/e-konuk/LiveSpikeSorter/releases/latest/download/LiveSpikeSorter-win64.zip) directly into `<repo>\bin\prebuilt\`, so that you have the following file structure
 ```
 <repo>/
 ├── ...
@@ -62,176 +38,137 @@ Download [`LiveSpikeSorter-win64.zip`](https://github.com/e-konuk/LiveSpikeSorte
 │       └── .gitkeep
 └── ...
 ```
----
 
-## PART B -- Session Workflow
+**4. Install SpikeGLX.** Download the latest release of [SpikeGLX](https://billkarsh.github.io/SpikeGLX/). Use the executable with `NISIM` for offline replay, since it needs no NI drivers.
 
-Follow these steps every time you want to sort a recording.
+## Part B: Launching LSS
 
-### B1. CREATE A SESSION DIRECTORY
+### B1. Prepare a session folder
 
-Pick a session folder. Convention:
-
-```
-C:\Users\<you>\OSSExperiments\MM_DD_YY\
-```
-
-This will be your `BASE_PATH`.
-
-### B2. COPY OR LOCATE THE TRAINING RECORDING
-
-Put (or note the path to) the `.ap.bin` and `.ap.meta` files that LSS will use as both the Kilosort training set and the offline replay source.
+Create one folder per session. This is your `BASE_PATH`. Conventionally: `C:\Users\<you>\OSSExperiments\MM_DD_YY`
 
 ```
-BASE_PATH/
-└── [RecordingName]_g0/
-    └── [RecordingName]_g0_imec0/
-        ├── ...t0.imec0.ap.bin     <- Raw AP-band binary
-        └── ...t0.imec0.ap.meta    <- Metadata
+BASE_PATH\                  
+├── <run>_g0\               your recording
+│   └── <run>_g0_imec0\
+│       ├── <run>_g0_t0.imec0.ap.bin
+│       └── <run>_g0_t0.imec0.ap.meta
+├── oss_training\           Kilosort output             (created by Kilosort)
+├── oss_input\              templates the sorter loads  (created by the launcher)
+├── cuda_output\            sorted spikes               (created by the launcher)
+└── decoder_input\          decoder folder              (created by the launcher)
 ```
 
-### B3. RUN KILOSORT TO PRODUCE TEMPLATES
+Keep the `.ap.bin` and `.ap.meta` together. SpikeGLX needs both in the same folder.
 
-LSS does not learn templates online. You must run Kilosort4 on the recording first to produce templates, the whitening matrix, drift matrices, etc.
+### B2. Start SpikeGLX and replay the recording
 
-(Ensure your environment is activated)
+1. Launch the NISIM executable and open **File > New Acquisition**.
+2. Add a SIM slot (40 or 41) in the **Configure Slots** dialog.
+3. In the **Simulated Probes** dialog, add your `.ap.bin`, give it an address (e.g. slot 40, port 1, dock 1), and tick Enable.
+4. Enable the same slot, port and dock in the probe table, then click **Detect**.
+5. Click **Verify | Save**, then **Run**. Traces should scroll in the graph window.
+6. Open **Options > Command Server Settings**, tick Enable, and set the address to `127.0.0.1` if LSS is on the same machine (otherwise click **My Address**). Leave the port at its default, 4142.
+
+Leave SpikeGLX running.
+
+### B3. Configure and run the launcher
 
 ```
+conda activate lss
 lss
 ```
 
-A GUI appears. For each sorter/probe, fill in:
+For this first run, change only these fields and leave the rest as default:
 
-- **Base Path**: your session directory (e.g. `C:\Users\<you>\Spike Sorter\OSSExperiments\03_04_26`)
-- **KS Output Dir**: typically `oss_training` inside your base path
-- **Bin File**: the `.ap.bin` from your training recording
-- **Meta File**: the matching `.ap.meta`
-- **Channel Map**: if using a custom probe layout
-- **Max templates**: caps the amount of templates LSS can use for low-spec GPUs. Discarding starts with least active templates (by spike count). Set to 0 by default to use all templates.
-- **SDM settings**: IP/port for stimulus display machine, if sending decoder feedback
+| Field | Value |
+| :--- | :--- |
+| SGLX Host / SGLX Port | The address and port from B2 |
+| Probe (imecN) | `0` for a single simulated probe |
+| Rerun Kilosort4 | Ticked |
+| Recording binary file | Your `.ap.bin` |
+| Recording metadata file | The matching `.ap.meta` |
+| Channel map file | Your probe's channel map |
+| Kilosort Output Directory | `<BASE_PATH>\oss_training` |
+| BASE_PATH | Your session folder |
 
-Check "Re-run Kilosort4" and let it run. Monitor progress in the terminal. (Duration should be similar to length of training recording.)
+Press **Finish**. Kilosort4 runs first, for about the duration of the recording. The launcher then builds `oss_input\` and starts live sorting. From here on out when relaunching you can untick **Rerun Kilosort4** as the launcher will reuse `BASE_PATH\oss_input\`.
 
-When finished, the launcher automatically crops Kilosort's output into `BASE_PATH/oss_input/` for LSS to load at startup.
 
-Resulting layout:
+## Part C: Launcher configuration
+
+### C1. Shared settings
+
+These apply to every sorter.
+
+| Field | Default | What to enter |
+| :--- | :--- | :--- |
+| Number of sorters | 1 | One per probe. **Each sorter needs its own GPU.** |
+| SGLX Host / Port | `127.0.0.1` / `4142` | SpikeGLX Command Server address |
+| Real-time drift correction | On | On: estimates drift live and updates the correction. Off: uses the fixed correction from training. |
+| Window (s) | 10 | Data used per drift estimate. Longer is more robust but slower to react. |
+| Max shift (um) | 50 | Limit on estimated shift |
+| Retrain threshold (um) | 50 | Drift at which LSS *suggests* retraining. |
+| Stream spikes over UDP | Off | Sends every spike to another program ([example receiver](src/Python/lss_receiver.py)) |
+| host:port | `127.0.0.1:9100` | Address of that program |
+| Max lag (ms, 0 = skip) | 0 | 0: if LSS falls behind, skip to the newest data. Above 0: catch up, and skip only once more than this far behind. |
+| Small skip | Off | Only used if Max lag > 0. On: skip just enough to return to the limit. Off: skip to the newest data. |
+
+### C2. Sorter settings
+
+Each sorter has its own tab.
+
+| Field | What to enter |
+| :--- | :--- |
+| Probe (imecN) | The probe number **in the current SpikeGLX run**. A file named `imec1` replayed as the only probe is usually `0`;  |
+| Rerun Kilosort4 | To create templates. Untick to reuse `oss_input\`. |
+| Kilosort Output Directory | Normally `<BASE_PATH>\oss_training`.
+| BASE_PATH | Session folder |
+
+### C3. Kilosort settings
+
+Shown when Rerun Kilosort4 is ticked.
+
+| Field | What to enter |
+| :--- | :--- |
+| Recording binary file | The `.ap.bin` to train on. 10–20 minutes is recommended. |
+| Recording metadata file | The `.ap.meta` from the same recording |
+| Channel map file | Kilosort `.mat`, `.prb` or `.json` matching the recorded sites |
+| Median reference | `Global` is Kilosort's default. |
+| Block size | Channels per group. |
+
+### C4. Template filtering
+
+Optional, for slower GPUs or to focus on one part of the probe. 
+
+| Field | Default | What to enter |
+| :--- | :--- | :--- |
+| Max templates | 0 (all) | Keep the N templates with the most training spikes |
+| Channel range | Blank (all) | Keep templates whose largest channel is in this range, e.g. `100-150` (inclusive) |
+
+### C5. SDM (Stimulus Display Machine)
+
+Optional
+
+| Field | What to enter |
+| :--- | :--- |
+| SDM IP Address / Port Number | The machine receiving the packets |
+| Subset | Comma-separated `template_id`s to use. Blank = all. |
+| Trigger bin (ms) | Length of each time bin (default 100). |
+| Processor | `zscore`: firing-rate trigger. `logreg`: decoder trained on an earlier session. `bincounts`: spike counts over TCP; needs a receiver. `closedloop`: FS/RS trigger, which sets Subset itself. |
+
+For `logreg`, **Training spikes file** is an earlier session's `cuda_output\spikeOutput.txt`, and **Training event file** has one `sample_time label` pair per line.
+
+## Part D: Output
+
+Spikes are written continuously to `BASE_PATH\cuda_output\spikeOutput.txt`, one per line:
 
 ```
-BASE_PATH/
-+-- [RecordingName]_g0/        <- Unchanged, your original recording
-+-- oss_training/              <- Full Kilosort 4 output
-+-- oss_input/                 <- Cropped subset that LSS reads:
-    +-- templates.npy
-    +-- whiteningMat.npy
-    +-- channelMap.npy
-    +-- templateMap.npy
-    +-- Wall3.npy
-    +-- ctc.npy
-    +-- wPCA.npy
-    +-- wPCA_permuted.npy
-    +-- drift_matrix.npy
-    +-- iCC.npy
-    +-- iU.npy
-    +-- Ucc.npy
-    +-- preclustered_template_waveforms.npy
-    +-- cluster_centroids_pca.npy
-    +-- hp_filter.npy
-    +-- xc.npy / yc.npy
-    +-- misc.txt
-    +-- ops.npz
-```
-
-### B4. (OPTIONAL) UNCHECK "Re-run Kilosort4" FOR SUBSEQUENT RUNS
-
-Once `oss_input/` is populated, subsequent LSS runs on the same recording can skip the Kilosort step. The launcher GUI has a checkbox; you can toggle it off after the first successful Kilosort run.
-
-### B5. START SpikeGLX WITH A SIMULATED PROBE REPLAYING YOUR .ap.bin
-
-1. Launch `SpikeGLX_STD_NISIM.exe`
-
-2. Open the Configure Acquisition dialog (File -> New Acquisition).
-
-3. In the probe table, add a row using the "Sim Probes" option. Point it at your `.ap.bin`. Example configuration:
-
-   ```
-   Slot: 40   Port: 1   Dock: 1   PN: NP:1030   Cal: Y
-   ```
-
-4. Click detect, then verify and save the configuration. Press "Run" and SpikeGLX should transition into a streaming/acquisition state.
-
-5. Open Options -> Command Server Settings. Set your `<ip>:<port>`. Enable the server. Leave SpikeGLX running.
-
-### B6. LAUNCH LSS AND POINT IT AT THE SAME IP AND PORT
-
-Ensure your IP Address and Port are matching in the launcher:
-
-```
-lss
-```
-
-### B7. VERIFY OUTPUT
-
-Each line of `spikeOutput.txt` is one spike:
-
-```
-sample_time, template_id, amplitude, y_position
-```
-
-E.g.:
-
-```
+sample_time,template_id,amplitude,y_position
 30028732,14,1.0635,1040.57
-30028735,787,4.63187,1040.6
 ```
 
-### B8. EXITING
+- `sample_time`: SpikeGLX stream sample
+- `template_id`: final cluster index
+- `y_position`: estimated depth along the probe (um)
 
-The sorter does not auto-exit when the `.ap.bin` runs out -- SpikeGLX will repeat the stream until you stop it.
-
-## What Gets Written During Sorting
-
-```
-BASE_PATH/
-+-- [RecordingName]_g0/        <- Unchanged (your original recording)
-+-- oss_training/              <- Unchanged (Kilosort output)
-+-- oss_input/                 <- Unchanged (LSS reads at startup)
-+-- cuda_output/               <- WRITTEN CONTINUOUSLY by the GPU sorter
-|   +-- spikeOutput.txt        Each line: sample_time, template_id,
-|                              amplitude, y_position. A later session's
-|                              logreg SDM processor can train on this file.
-+-- decoder_input/             <- Decoder work folder
-    +-- sdm_binnedSpikes.txt
-```
-
----
-
-## Complete Directory Structure (After a Full Session)
-
-```
-BASE_PATH/
-│
-├── [RecordingName]_g0/              <- SpikeGLX training recording
-│   ├── [RecordingName]_g0_imec0/
-│   │   ├── ...t0.imec0.ap.bin          Raw AP-band binary
-│   │   └── ...t0.imec0.ap.meta         Metadata
-│   ├── [RecordingName]_g0_imec1/       (if multi-probe)
-│   └── ...t0.nidq.bin / .meta          Auxiliary channels
-│
-├── oss_training/                    <- Kilosort 4 output
-│   ├── spike_times.npy
-│   ├── templates.npy
-│   ├── whitening_mat.npy
-│   └── ...
-│
-├── oss_input/                       <- Cropped for real-time sorter
-│   ├── templates.npy
-│   ├── whitening_mat.npy
-│   ├── ops.npz
-│   └── ...
-│
-├── cuda_output/                     <- Real-time spike detections
-│   └── spikeOutput.txt
-│
-└── decoder_input/                   <- Decoder work folder
-    └── sdm_binnedSpikes.txt
-```
