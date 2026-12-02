@@ -28,7 +28,7 @@ Live Spike Sorter (LSS) is a GPU-accelerated real-time spike sorter for extracel
 Install an Anaconda distribution of Python (ex: [miniforge](https://github.com/conda-forge/miniforge)), then clone the repository:
 
 ```bash
-git clone https://github.com/e-konuk/LiveSpikeSorter.git
+git clone https://github.com/MShreyasStanford/LiveSpikeSorter.git
 cd LiveSpikeSorter
 ```
 
@@ -45,7 +45,7 @@ Update an existing environment with:
 
 ## Installing LSS
 
-Download [`LiveSpikeSorter-win64.zip`](https://github.com/e-konuk/LiveSpikeSorter/releases/latest/download/LiveSpikeSorter-win64.zip) and extract its files into `<repo>\bin\prebuilt\`, so that you have `<repo>\bin\prebuilt\LiveSpikeSorter.exe`. 
+Download [`LiveSpikeSorter-win64.zip`](https://github.com/MShreyasStanford/LiveSpikeSorter/releases/latest/download/LiveSpikeSorter-win64.zip) and extract its files into `<repo>\bin\prebuilt\`, so that you have `<repo>\bin\prebuilt\LiveSpikeSorter.exe`. 
 
 ## Running LSS 
 
