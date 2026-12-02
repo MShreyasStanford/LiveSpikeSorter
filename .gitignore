@@ -275,16 +275,8 @@ doc/
 Python/
 
 !src/Python/
-!src/Python/run_online_spikes.py
+!src/Python/run_lss.py
 
-# Python virtual environment — exclude everything except the modified Kilosort package
-src/Python/run_online_spikes/*
-!src/Python/run_online_spikes/Lib/
-src/Python/run_online_spikes/Lib/*
-!src/Python/run_online_spikes/Lib/site-packages/
-src/Python/run_online_spikes/Lib/site-packages/*
-!src/Python/run_online_spikes/Lib/site-packages/kilosort/
-!src/Python/run_online_spikes/Lib/site-packages/kilosort-4.0.13.dist-info/
 src/Python/.ipynb_checkpoints/
 src/Python/run_phy/
 
@@ -293,3 +285,18 @@ methods_section_draft.txt
 
 # Claude Code
 .claude/
+
+
+# LiveSpikeSorter.exe: bin/prebuilt (downloaded release) and bin/build (source build).
+# Only the .gitkeep placeholders are tracked, so the folders exist after cloning.
+!/bin/
+/bin/*
+!/bin/prebuilt/
+!/bin/build/
+/bin/prebuilt/*
+/bin/build/*
+!/bin/prebuilt/.gitkeep
+!/bin/build/.gitkeep
+
+# Created by `pip install -e .`
+*.egg-info/

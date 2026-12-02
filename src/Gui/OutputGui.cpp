@@ -7,7 +7,9 @@ OutputGui::OutputGui(InputParameters cmdLineParams)
 	for (auto itr = filePaths->begin(); itr != filePaths->end(); ++itr) {
 		std::stringstream ss;
 		ss << "Tab: " << itr->second;
-		tabs.push_back(new OutputGuiTab(ss.str()));
+		// itr->second is this device's oss_input/ used for drift trace
+		tabs.push_back(new OutputGuiTab(ss.str(), itr->second,
+			cmdLineParams.fDriftRetrainThresholdUm));
 	}
 }
 
@@ -18,10 +20,10 @@ OutputGui::~OutputGui()
 	}
 }
 
-void OutputGui::setupOutput(sockaddr_in mainAddr, long maxScanWind, long spikeRateWindow, bool isDecoding)
+void OutputGui::setupOutput(sockaddr_in mainAddr, long maxScanWind, long spikeRateWindow)
 {
 	for (const auto &tab : tabs) {
-		tab->setupOutput(mainAddr, maxScanWind, spikeRateWindow, isDecoding);
+		tab->setupOutput(mainAddr, maxScanWind, spikeRateWindow);
 	}
 }
 
