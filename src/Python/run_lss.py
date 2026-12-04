@@ -854,7 +854,7 @@ def main():
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 EXE_NAME = "LiveSpikeSorter.exe"
-RELEASE_ZIP_URL = "https://github.com/MShreyasStanford/LiveSpikeSorter/releases/latest/download/LiveSpikeSorter-win64.zip"
+RELEASE_ZIP_URL = "https://github.com/MShreyasStanford/LiveSpikeSorter/releases/download/main-build/LiveSpikeSorter-win64.zip"
 
 def find_lss_exe():
     """LSS_EXE if set, else a local source build (bin/build), else a downloaded release (bin/prebuilt)."""

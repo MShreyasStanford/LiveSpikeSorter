@@ -45,7 +45,7 @@ Update an existing environment with:
 
 ## Installing LSS
 
-Download [`LiveSpikeSorter-win64.zip`](https://github.com/MShreyasStanford/LiveSpikeSorter/releases/latest/download/LiveSpikeSorter-win64.zip) and extract its files into `<repo>\bin\prebuilt\`, so that you have `<repo>\bin\prebuilt\LiveSpikeSorter.exe`. 
+Download [`LiveSpikeSorter-win64.zip`](https://github.com/MShreyasStanford/LiveSpikeSorter/releases/download/main-build/LiveSpikeSorter-win64.zip) and extract its files into `<repo>\bin\prebuilt\`, so that you have `<repo>\bin\prebuilt\LiveSpikeSorter.exe`. 
 
 ## Running LSS 
 

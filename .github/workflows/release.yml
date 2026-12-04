@@ -1,19 +1,22 @@
-# Builds LiveSpikeSorter.exe. On a v* tag, attaches the zip to a GitHub Release.
-# On a pull request, or when run by hand (Actions tab -> Release -> Run workflow), it only
-# uploads the zip as a build artifact. GitHub shows "Run workflow" only once this file is on
-# the default branch, so test changes to it through a pull request.
+# Builds LiveSpikeSorter.exe.
+# - Push to main: replaces the zip on the rolling "main-build"
 #
-# To release: set VERSION, commit, then `git tag v<VERSION>` and `git push origin v<VERSION>`.
+# To release a version: set VERSION, commit, then `git tag v<VERSION>` and `git push origin v<VERSION>`.
 name: Release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -87,8 +90,7 @@ jobs:
                     bin\build\libstdc++-6.dll, `
                     bin\build\libwinpthread-1.dll, `
                     LICENSE $dist
-          # No version in the name, so .../releases/latest/download/LiveSpikeSorter-win64.zip
-          # always works; the version is in the tag and compiled into the exe.
+          # No version in the name
           Compress-Archive "$dist\*" "dist\LiveSpikeSorter-win64.zip"
           "ZIP=dist\LiveSpikeSorter-win64.zip" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
@@ -103,3 +105,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "${{ github.ref_name }}" "$env:ZIP" --title "${{ github.ref_name }}" --generate-notes
+
+      # Rolling build of main
+      - name: Update main-build pre-release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          git tag -f main-build $env:GITHUB_SHA
+          git push -f origin refs/tags/main-build
+          if ($LASTEXITCODE -ne 0) { throw "Could not move the main-build tag" }
+          $notes = "Rolling build of main at $env:GITHUB_SHA. Replaced on every push to main; use a v* release for a fixed version."
+          gh release view main-build *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload main-build "$env:ZIP" --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Upload failed" }
+            gh release edit main-build --notes "$notes"
+          } else {
+            gh release create main-build "$env:ZIP" --prerelease --title "Latest main build" --notes "$notes"
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Updating the main-build release failed" }

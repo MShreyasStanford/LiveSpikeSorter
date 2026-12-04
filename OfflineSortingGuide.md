@@ -21,7 +21,7 @@ cd LiveSpikeSorter
 conda env create -f environment.yml
 ```
 
-**3. Download LSS.** Extract the files in [`LiveSpikeSorter-win64.zip`](https://github.com/MShreyasStanford/LiveSpikeSorter/releases/latest/download/LiveSpikeSorter-win64.zip) directly into `<repo>\bin\prebuilt\`, so that you have the following file structure
+**3. Download LSS.** Extract the files in [`LiveSpikeSorter-win64.zip`](https://github.com/MShreyasStanford/LiveSpikeSorter/releases/download/main-build/LiveSpikeSorter-win64.zip) directly into `<repo>\bin\prebuilt\`, so that you have the following file structure
 ```
 <repo>/
 ├── ...
