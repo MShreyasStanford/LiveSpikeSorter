@@ -306,7 +306,7 @@ def dict_numpy_to_torch(ops):
     else:
         return ops
 
-class OSS:
+class LSS:
     def __init__(self, config):
         # Setup logger
         self.logger = logging.getLogger('LSS Logger')
@@ -506,28 +506,28 @@ class OSS:
 def drift_test(drift_amount):
     # Assume config is defined below; inject the drift_amount into the config
     config["drift_amount"] = drift_amount
-    sorter = OSS(config)
+    sorter = LSS(config)
     sorter.run()
 
 def run_LOO(
     base_dir, 
     decoder_subdir="decoder_input", 
     ks_subdir="kilosort4", 
-    oss_subdir="cuda_output",
+    lss_subdir="cuda_output",
     eventfile_names=["eventfile_15.txt", "eventfile_26.txt", "eventfile_37.txt", "eventfile_48.txt"],
     training_start=26984448, 
     training_end=83984384,
     lookahead_start=0
 ):
     """
-    Computes LOO accuracy for KS and OSS spike data for a single lookahead start value,
+    Computes LOO accuracy for KS and LSS spike data for a single lookahead start value,
     averaged over multiple eventfiles.
     
     Parameters:
       base_dir (Path or str): The base directory containing all subdirectories.
       decoder_subdir (str): Subdirectory for decoder input (event files).
       ks_subdir (str): Subdirectory for Kilosort spike data.
-      oss_subdir (str): Subdirectory for OSS spike data.
+      lss_subdir (str): Subdirectory for LSS spike data.
       eventfile_names (list of str): List of event file names.
       training_start (int): Starting sample index for training.
       training_end (int): Ending sample index for training.
@@ -535,41 +535,41 @@ def run_LOO(
     
     Returns:
       avg_ks (float): Averaged LOO accuracy for KS spikes.
-      avg_oss (float): Averaged LOO accuracy for OSS spikes.
+      avg_lss (float): Averaged LOO accuracy for LSS spikes.
     """
     # Set up directories.
     base_dir = Path(base_dir)
     decoder_dir = base_dir / decoder_subdir
     ks_dir = base_dir / ks_subdir
-    oss_dir = base_dir / oss_subdir
+    lss_dir = base_dir / lss_subdir
 
     print(f"Computing LOO accuracy using:")
     print(f"  KS spikes: {decoder_dir / 'ksSpikeOutput.txt'}")
-    print(f"  LSS spikes: {oss_dir / 'spikeOutput.txt'}")
+    print(f"  LSS spikes: {lss_dir / 'spikeOutput.txt'}")
     print(f"  Eventfiles: {eventfile_names}")
     print(f"  Training samples: {training_start} to {training_end}")
     print(f"  Lookahead start: {lookahead_start} ms")
     print("Loading spike data...")
 
-    # Load OSS spikes.
-    oss_spike_times = []
-    oss_spike_templates = []
-    oss_spike_amplitudes = []
-    with open(oss_dir / 'spikeOutput.txt', 'r') as f:
+    # Load LSS spikes.
+    lss_spike_times = []
+    lss_spike_templates = []
+    lss_spike_amplitudes = []
+    with open(lss_dir / 'spikeOutput.txt', 'r') as f:
         for line in f:
             tokens = line.split(',')
-            oss_spike_times.append(int(tokens[0]))
-            oss_spike_templates.append(int(tokens[1]))
-            oss_spike_amplitudes.append(float(tokens[2]))
-    oss_spike_times = np.array(oss_spike_times)
-    oss_spike_templates = np.array(oss_spike_templates)
-    oss_spike_amplitudes = np.array(oss_spike_amplitudes)
+            lss_spike_times.append(int(tokens[0]))
+            lss_spike_templates.append(int(tokens[1]))
+            lss_spike_amplitudes.append(float(tokens[2]))
+    lss_spike_times = np.array(lss_spike_times)
+    lss_spike_templates = np.array(lss_spike_templates)
+    lss_spike_amplitudes = np.array(lss_spike_amplitudes)
 
-    # Sort the OSS spikes by time.
-    sort_idx = np.argsort(oss_spike_times)
-    oss_spike_times = oss_spike_times[sort_idx]
-    oss_spike_templates = oss_spike_templates[sort_idx]
-    oss_spike_amplitudes = oss_spike_amplitudes[sort_idx]
+    # Sort the LSS spikes by time.
+    sort_idx = np.argsort(lss_spike_times)
+    lss_spike_times = lss_spike_times[sort_idx]
+    lss_spike_templates = lss_spike_templates[sort_idx]
+    lss_spike_amplitudes = lss_spike_amplitudes[sort_idx]
 
     print("Spike data loaded successfully.")
 
@@ -587,21 +587,21 @@ def run_LOO(
     # Create list of event file paths.
     eventfile_paths = [decoder_dir / name for name in eventfile_names]
     
-    oss_acc_list = []
+    lss_acc_list = []
     
     # Loop over each event file.
     for event_file in eventfile_paths:
         event_times, event_labels = load_event_data(event_file)
     
-        acc_oss = LOO_accuracy(
-            oss_spike_times, oss_spike_templates, oss_spike_amplitudes,
+        acc_lss = LOO_accuracy(
+            lss_spike_times, lss_spike_templates, lss_spike_amplitudes,
             event_times, event_labels, training_start, training_end, lookahead_start
         )
-        oss_acc_list.append(acc_oss)
+        lss_acc_list.append(acc_lss)
 
-    avg_oss = np.mean(oss_acc_list)
+    avg_lss = np.mean(lss_acc_list)
     
-    return avg_oss
+    return avg_lss
 
 # Define paths and config (update paths as needed)
 DRIVE_PATH = Path("C:/")
@@ -618,7 +618,7 @@ config = {
     "bin_meta_file": BIN_DIR / BIN_META_FILE,
     "ks_output_dir": KS_OUTPUT_DIR,
     "dtype": np.float32,
-    "output_dir": BASE_PATH / "python_oss_output",
+    "output_dir": BASE_PATH / "python_lss_output",
     "sample_offset": 26984448 - 256 * 64,
     "cuda_debug_dir": BASE_PATH / "cuda_test_input"
     # "drift_amount" can be added here or passed via drift_test()
@@ -636,19 +636,19 @@ drift_amount = int(sys.argv[1])
 with open(result_file_path, 'w') as result_file:
     for drift_amount in range(-100, 100, 5):
         print(f"\nRunning drift_test with drift_amount = {drift_amount}")
-        drift_test(drift_amount)  # This call updates the OSS spike file using the provided drift_amount.
+        drift_test(drift_amount)  # This call updates the LSS spike file using the provided drift_amount.
         
         # Now compute LOO for the given lookahead start (e.g., 0 ms).
-        ks_loo, oss_loo = run_LOO(
+        ks_loo, lss_loo = run_LOO(
             base_dir=BASE_PATH,
             decoder_subdir="decoder_input",
             ks_subdir="kilosort4",
-            oss_subdir="python_oss_output",
+            lss_subdir="python_lss_output",
             eventfile_names=["eventfile_15.txt", "eventfile_26.txt", "eventfile_37.txt", "eventfile_48.txt"],
             training_start=26984448,
             training_end=83984384,
             lookahead_start=100  # Change this value if needed.
         )
         
-        print(f"Drift: {drift_amount},  LSS LOO: {oss_loo:.4f}")
-        result_file.write(f"{drift_amount}, {oss_loo:.4f}\n")
+        print(f"Drift: {drift_amount},  LSS LOO: {lss_loo:.4f}")
+        result_file.write(f"{drift_amount}, {lss_loo:.4f}\n")

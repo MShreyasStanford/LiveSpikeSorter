@@ -113,7 +113,7 @@ void ThresholdCrossing::runThresholdCrossing() {
 	std::cout << "Starting threshold crossing..." << std::endl;
 
 	static const char *ptLabel = { "ThresholdCrossing::runThresholdCrossing" };
-	OSSSpecificParams osParams = {
+	LSSSpecificParams osParams = {
 		m_lC,
 		m_vChannelMap,
 		0 // hard coded, assuming TC will never be parallelized

@@ -27,7 +27,7 @@ static std::string formatFixed2(double val) {
 	return std::string(buf);
 }
 
-OutputGuiTab::OutputGuiTab(std::string tabName, std::string ossInputDir, float retrainThresholdUm) :
+OutputGuiTab::OutputGuiTab(std::string tabName, std::string lssInputDir, float retrainThresholdUm) :
 	m_fRetrainThresholdUm(retrainThresholdUm),
 	m_lT(0),
 	m_lC(0),
@@ -42,7 +42,7 @@ OutputGuiTab::OutputGuiTab(std::string tabName, std::string ossInputDir, float r
 	plotWindowClass(ImGuiWindowClass()),
 	fm(&sock),
 	tabName(tabName),
-	m_sOssInputDir(ossInputDir)
+	m_sLssInputDir(lssInputDir)
 {
 	plotWindowClass.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoDockingOverMe;
 	loadMatchBaseline();
@@ -653,12 +653,12 @@ void OutputGuiTab::plotDriftTrace(const ImVec2 windowCenter, bool &showDrift) {
 	ImGui::End();
 }
 
-// Reads match_baseline from oss_input/
+// Reads match_baseline from lss_input/
 void OutputGuiTab::loadMatchBaseline() {
-	if (m_sOssInputDir.empty()) return;
+	if (m_sLssInputDir.empty()) return;
 
 	try {
-		cnpy::NpyArray a = cnpy::npy_load(m_sOssInputDir + "match_baseline.npy");
+		cnpy::NpyArray a = cnpy::npy_load(m_sLssInputDir + "match_baseline.npy");
 		if (a.shape.size() != 1 || a.word_size != sizeof(float)) return;
 		const float* d = a.data<float>();
 		m_vfMatchBaseline.assign(d, d + a.shape[0]);
@@ -666,8 +666,8 @@ void OutputGuiTab::loadMatchBaseline() {
 		          << " cluster baselines from match_baseline.npy" << std::endl;
 	}
 	catch (const std::exception&) {
-		// Older oss_input: the panels fall back to raw match strength.
-		std::cout << "[MatchBaseline] match_baseline.npy not found in oss_input; "
+		// Older lss_input: the panels fall back to raw match strength.
+		std::cout << "[MatchBaseline] match_baseline.npy not found in lss_input; "
 		             "re-run Kilosort4 to enable % of training match." << std::endl;
 	}
 }
@@ -675,11 +675,11 @@ void OutputGuiTab::loadMatchBaseline() {
 
 void OutputGuiTab::loadDriftReference() {
 	m_bDriftRefLoaded = true;   // one attempt only, success or not
-	if (m_sOssInputDir.empty()) return;
+	if (m_sLssInputDir.empty()) return;
 
 	float batchSamples = 60000.0f;
 	try {
-		std::ifstream misc(m_sOssInputDir + "misc.txt");
+		std::ifstream misc(m_sLssInputDir + "misc.txt");
 		std::string line;
 		while (std::getline(misc, line)) {
 			const size_t sep = line.find(':');
@@ -693,7 +693,7 @@ void OutputGuiTab::loadDriftReference() {
 	catch (const std::exception&) { /* keep the default */ }
 
 	try {
-		cnpy::NpyArray a = cnpy::npy_load(m_sOssInputDir + "ks_dshift.npy");
+		cnpy::NpyArray a = cnpy::npy_load(m_sLssInputDir + "ks_dshift.npy");
 		if (a.shape.size() != 1 || a.word_size != sizeof(float)) return;
 		const float* d = a.data<float>();
 		const size_t n = a.shape[0];
@@ -1598,7 +1598,7 @@ void OutputGuiTab::plotMatchScores(const ImVec2 windowCenter, bool &showMatchSco
 	}
 
 	if (ys.empty()) {
-		ImGui::TextUnformatted("Waiting for spikes (or: no match_baseline.npy in oss_input -- re-run Kilosort4)");
+		ImGui::TextUnformatted("Waiting for spikes (or: no match_baseline.npy in lss_input -- re-run Kilosort4)");
 		ImGui::End();
 		return;
 	}

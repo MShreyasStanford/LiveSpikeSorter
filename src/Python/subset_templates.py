@@ -2,7 +2,7 @@
 """
 subset_templates.py  --  template-subsetting tool
 -------
-Produces a reduced copy of a Kilosort-derived `oss_input/` directory that
+Produces a reduced copy of a Kilosort-derived `lss_input/` directory that
 contains only the N most useful *preclustered* templates, so that lower-spec
 GPUs can run the real-time sorter faster.
 
@@ -20,7 +20,7 @@ clusters may simply stop receiving spikes; that is the intended graceful
 degradation.
 
 You do NOT need to re-run Kilosort to use this. It consumes an existing,
-already-cropped `oss_input/` and writes a new sibling directory.
+already-cropped `lss_input/` and writes a new sibling directory.
 """
 
 import argparse
@@ -288,11 +288,11 @@ def _subset_axes(arr: np.ndarray, axes, keep_idx: np.ndarray, unclu_T: int, name
     return arr
 
 
-def subset_oss_input_inplace(oss_dir, n, metric="spikes", allow_below_t=False,
+def subset_lss_input_inplace(lss_dir, n, metric="spikes", allow_below_t=False,
                              channel_range=None, channel_criterion="peak"):
-    """Subset the preclustered (unclu_T) tensors of an oss_input dir IN PLACE.
+    """Subset the preclustered (unclu_T) tensors of an lss_input dir IN PLACE.
 
-    Called by run_lss.py right after it regenerates `oss_input`.
+    Called by run_lss.py right after it regenerates `lss_input`.
 
     Two independent, composable filters select which preclustered templates to
     keep:
@@ -301,12 +301,12 @@ def subset_oss_input_inplace(oss_dir, n, metric="spikes", allow_below_t=False,
       * n  (max_templates)      keep the N most active survivors.
     They compose channel-first, then activity-cap. Either may be omitted.
     """
-    oss_dir = Path(oss_dir)
-    dims = _load_shapes(oss_dir)
+    lss_dir = Path(lss_dir)
+    dims = _load_shapes(lss_dir)
     unclu_T, T = dims["unclu_T"], dims["T"]
 
     keep, ranked, chan_meta = _compute_keep(
-        oss_dir, dims, n, metric, channel_range, channel_criterion)
+        lss_dir, dims, n, metric, channel_range, channel_criterion)
 
     # Nothing dropped -> nothing to do.
     if len(keep) >= unclu_T:
@@ -326,7 +326,7 @@ def subset_oss_input_inplace(oss_dir, n, metric="spikes", allow_below_t=False,
     keep_idx = np.asarray(keep, dtype=np.int64)
 
     for name, axes in UNCLU_T_AXES.items():
-        p = oss_dir / name
+        p = lss_dir / name
         if not p.exists():
             continue
         arr = np.load(p, allow_pickle=False)
@@ -339,9 +339,9 @@ def subset_oss_input_inplace(oss_dir, n, metric="spikes", allow_below_t=False,
     }
     if chan_meta is not None:
         manifest["channel_filter"] = chan_meta
-    (oss_dir / "subset_manifest.json").write_text(json.dumps(manifest, indent=2))
+    (lss_dir / "subset_manifest.json").write_text(json.dumps(manifest, indent=2))
 
-    _verify(oss_dir, new_unclu_T, dims)
+    _verify(lss_dir, new_unclu_T, dims)
     print(f"[subset] reduced preclustered templates {unclu_T} -> {new_unclu_T} (by {ranked}).")
     return {"new_unclu_T": new_unclu_T, "applied": True, "kept_indices": keep, **dims}
 
@@ -412,7 +412,7 @@ def run(in_dir: Path, out_dir: Path, n: int, metric: str, dry_run: bool,
 
     _verify(out_dir, new_unclu_T, dims)
     print(f"\nDone. Wrote {new_unclu_T}-template directory to {out_dir}")
-    print("Point LSS (--oss_input / KS Output Dir) at it. No Kilosort re-run needed.")
+    print("Point LSS (--lss_input / KS Output Dir) at it. No Kilosort re-run needed.")
 
 
 def _verify(out_dir: Path, new_unclu_T: int, dims: dict):
@@ -455,7 +455,7 @@ def _verify(out_dir: Path, new_unclu_T: int, dims: dict):
 
 def main():
     ap = argparse.ArgumentParser(description="Subset LSS preclustered templates.")
-    ap.add_argument("--input", required=True, type=Path, help="source oss_input dir")
+    ap.add_argument("--input", required=True, type=Path, help="source lss_input dir")
     ap.add_argument("--output", type=Path, help="destination dir (required unless --dry-run)")
     ap.add_argument("--n_templates", type=int, default=0, help="number of preclustered templates to keep")
     ap.add_argument("--metric", choices=("spikes", "norm"), default="spikes",

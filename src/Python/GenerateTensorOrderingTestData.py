@@ -53,7 +53,7 @@ drift_matrix = np.array(get_drift_matrix(ops, ops['dshift'][-1], device='cpu'))
 iCC, iU, Ucc = prepare_extract(ops, torch.tensor(Wall3), ops['settings']['nearest_chans'], device='cpu')
 preclustered_template_waveforms = np.ascontiguousarray(torch.einsum('ijk, jl -> kil', torch.tensor(Wall3), torch.tensor(wPCA)).permute(1, 2, 0).contiguous().numpy())
 
-output_dir = Path(BASE_PATH, "oss_training_full")
+output_dir = Path(BASE_PATH, "lss_training_full")
 output_dir.mkdir(parents=True, exist_ok=True)
 
 tensors = [

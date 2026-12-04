@@ -283,10 +283,10 @@ def assign_to_clusters(
 
     return best.cpu().numpy().astype(int)
 
-class OSS:
+class LSS:
     def __init__(self, config):
         # Setup logger
-        self.logger = logging.getLogger('OSS Logger')
+        self.logger = logging.getLogger('LSS Logger')
         self.logger.setLevel(logging.DEBUG)
 
         ch = logging.StreamHandler()
@@ -623,10 +623,10 @@ config = {
     "bin_meta_file": BIN_DIR / BIN_META_FILE,
     "ks_output_dir" : KS_OUTPUT_DIR,
     "dtype": np.float32,
-    "output_dir": BASE_PATH / "python_oss_output",
+    "output_dir": BASE_PATH / "python_lss_output",
     "sample_offset": 0,
     "cuda_debug_dir": BASE_PATH / "cuda_test_input"
 }
 
-sorter = OSS(config)
+sorter = LSS(config)
 sorter.run()

@@ -42,7 +42,7 @@ is_kilo_spikes = True
 base_dir = Path('C:/', 'SGL_DATA', 'joplin_20240222')
 decoder_dir = Path(base_dir, "decoder_input")
 ks_dir = Path(base_dir, "kilosort4")
-oss_dir = Path(base_dir, "cuda_output")
+lss_dir = Path(base_dir, "cuda_output")
 event_file = decoder_dir / 'eventfile_15.txt'
 
 if is_kilo_spikes:
@@ -51,8 +51,8 @@ if is_kilo_spikes:
     spike_templates = np.load(ks_dir / "spike_templates.npy")
     spike_amplitudes = np.load(ks_dir / "amplitudes.npy")
 else:
-    print(f"Mapping {oss_dir / 'spikeOutputGood.txt'}, {event_file} events -> {decoder_dir / 'oss_predictions.txt'}.")
-    with open(oss_dir / 'spikeOutput.txt', 'r') as f:
+    print(f"Mapping {lss_dir / 'spikeOutputGood.txt'}, {event_file} events -> {decoder_dir / 'lss_predictions.txt'}.")
+    with open(lss_dir / 'spikeOutput.txt', 'r') as f:
         spike_times = []
         spike_templates = []
         spike_amplitudes = []
@@ -191,7 +191,7 @@ dec_predictions = model.predict(X_dec_norm)
 if is_kilo_spikes:
     prediction_file = decoder_dir / "ks_predictions.txt"
 else:
-    prediction_file = decoder_dir / "oss_predictions.txt"
+    prediction_file = decoder_dir / "lss_predictions.txt"
 
 with open(prediction_file, 'w') as f:
     for i in range(num_bins_dec):

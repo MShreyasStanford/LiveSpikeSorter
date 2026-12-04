@@ -20,7 +20,7 @@ bool MockStreamDataSocket::startRun() {
 	return true;
 }
 
-t_ull MockStreamDataSocket::getStreamSampleCt(int streamType, OSSSpecificParams osParams) {
+t_ull MockStreamDataSocket::getStreamSampleCt(int streamType, LSSSpecificParams osParams) {
 	return m_lLatestCt;
 }
 
@@ -28,7 +28,7 @@ void MockStreamDataSocket::wait(t_ull lWaitUntilCt) {
 	;
 }
 
-t_ull MockStreamDataSocket::fetchLatest_TC(float *fData, OSSSpecificParams osParams, t_ull lStartCt) {
+t_ull MockStreamDataSocket::fetchLatest_TC(float *fData, LSSSpecificParams osParams, t_ull lStartCt) {
 	std::default_random_engine generator;
 	std::uniform_real_distribution<float> distribution(-20.0f, 20.0f);
 	for (long i = 0; i < m_lMaxSize * osParams.lNChans; i++) {
@@ -40,11 +40,11 @@ t_ull MockStreamDataSocket::fetchLatest_TC(float *fData, OSSSpecificParams osPar
 }
 
 // Template-matching path uses the same random replay as fetchLatest_TC.
-t_ull MockStreamDataSocket::fetchLatest(float *fData, OSSSpecificParams osParams, t_ull lStartCt) {
+t_ull MockStreamDataSocket::fetchLatest(float *fData, LSSSpecificParams osParams, t_ull lStartCt) {
 	return fetchLatest_TC(fData, osParams, lStartCt);
 }
 
-t_ull MockStreamDataSocket::fetchFromPlace(float *fData, OSSSpecificParams osParams, t_ull lStartCt) {
+t_ull MockStreamDataSocket::fetchFromPlace(float *fData, LSSSpecificParams osParams, t_ull lStartCt) {
 	return fetchLatest_TC(fData, osParams, lStartCt);
 }
 
@@ -53,7 +53,7 @@ t_ull MockStreamDataSocket::initNidqStream() {
 }
 
 // Mock has no digital events; report none.
-t_ull MockStreamDataSocket::fetchEventInfo(int &eventLabel, t_ull lStartCt, OSSSpecificParams osParams) {
+t_ull MockStreamDataSocket::fetchEventInfo(int &eventLabel, t_ull lStartCt, LSSSpecificParams osParams) {
 	eventLabel = 0;
 	return m_lLatestCt;
 }

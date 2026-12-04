@@ -95,64 +95,64 @@ def compute_psth_data(spikes1, spikes2, events):
 
         # Process Kilosort spikes for the current template
         spikes1_cropped = [(s, t) for s, t in spikes1 if t == template]
-        oss1_x, oss1_y = None, None
+        lss1_x, lss1_y = None, None
         for event in events:
             psth_x, psth_y = psth(event, spikes1_cropped)
             if psth_y is None:
                 continue
-            if oss1_y:
-                oss1_y = [oss1_y[i] + psth_y[i] for i in range(len(psth_y))]
+            if lss1_y:
+                lss1_y = [lss1_y[i] + psth_y[i] for i in range(len(psth_y))]
             else:
-                oss1_x, oss1_y = psth_x, psth_y
+                lss1_x, lss1_y = psth_x, psth_y
 
-        # Process OSS spikes for the current template
-        oss2_x, oss2_y = None, None
+        # Process LSS spikes for the current template
+        lss2_x, lss2_y = None, None
         spikes2_cropped = [(s, t) for s, t in spikes2 if t == template]
         for event in events:
             psth_x, psth_y = psth(event, spikes2_cropped)
             if psth_y is None:
                 continue
-            if oss2_y:
-                oss2_y = [oss2_y[i] + psth_y[i] for i in range(len(psth_y))]
+            if lss2_y:
+                lss2_y = [lss2_y[i] + psth_y[i] for i in range(len(psth_y))]
             else:
-                oss2_x, oss2_y = psth_x, psth_y
+                lss2_x, lss2_y = psth_x, psth_y
 
         # Determine the standard x-axis from the first successful PSTH
         if standard_x is None:
-            if oss1_x is not None:
-                standard_x = oss1_x.copy()
-            elif oss2_x is not None:
-                standard_x = oss2_x.copy()
+            if lss1_x is not None:
+                standard_x = lss1_x.copy()
+            elif lss2_x is not None:
+                standard_x = lss2_x.copy()
 
         # Handle cases where PSTH returns None by plotting y=0
-        if oss1_x is None or oss1_y is None:
+        if lss1_x is None or lss1_y is None:
             if standard_x is not None:
-                oss1_x = standard_x.copy()
-                oss1_y = [0] * len(standard_x)
+                lss1_x = standard_x.copy()
+                lss1_y = [0] * len(standard_x)
                 print(f"LSS1 PSTH for template {template} is None. Plotting zeros.")
             else:
                 print(f"LSS1 PSTH for template {template} is None and standard_x is not set. Skipping.")
                 continue
 
-        if oss2_x is None or oss2_y is None:
+        if lss2_x is None or lss2_y is None:
             if standard_x is not None:
-                oss2_x = standard_x.copy()
-                oss2_y = [0] * len(standard_x)
+                lss2_x = standard_x.copy()
+                lss2_y = [0] * len(standard_x)
                 print(f"LSS2 PSTH for template {template} is None. Plotting zeros.")
             else:
                 print(f"LSS2 PSTH for template {template} is None and standard_x is not set. Skipping.")
                 continue
 
         # Ensure the x-axes match the standard_x
-        if oss1_x != standard_x:
+        if lss1_x != standard_x:
             print(f"LSS1 PSTH x-axis for template {template} does not match standard_x. Skipping.")
             continue
 
-        if oss2_x != standard_x:
+        if lss2_x != standard_x:
             print(f"LSS2 PSTH x-axis for template {template} does not match standard_x. Skipping.")
             continue
 
-        psth_data[template] = {'standard_x': standard_x, 'oss1_y': oss1_y, 'oss2_y': oss2_y}
+        psth_data[template] = {'standard_x': standard_x, 'lss1_y': lss1_y, 'lss2_y': lss2_y}
 
     return psth_data
 
@@ -229,8 +229,8 @@ def compute_psth_data_gpu(spikes1, spikes2, events):
 
         psth_data[template] = {
             'standard_x': standard_x.tolist(), 
-            'oss1_y': aggregated_counts1.tolist(), 
-            'oss2_y': aggregated_counts2.tolist()
+            'lss1_y': aggregated_counts1.tolist(), 
+            'lss2_y': aggregated_counts2.tolist()
         }
 
     return psth_data
@@ -288,24 +288,24 @@ def run(directory, file1, file2, eventfile, k):
     standard_x = None
     # Plot the lines for the single-neuron PSTHs
     for template in range(1, T + 1):
-        oss1_y = psth_data[template]['oss1_y']
-        oss2_y = psth_data[template]['oss2_y']
+        lss1_y = psth_data[template]['lss1_y']
+        lss2_y = psth_data[template]['lss2_y']
         curr_x = psth_data[template]['standard_x']
 
         if standard_x is None:
             standard_x = curr_x.copy()
 
-        # Plot OSS data
-        if not oss1_y:
-            oss1_y = [0] * len(standard_x)
-        if not oss2_y:
-            oss2_y = [0] * len(standard_x)
+        # Plot LSS data
+        if not lss1_y:
+            lss1_y = [0] * len(standard_x)
+        if not lss2_y:
+            lss2_y = [0] * len(standard_x)
 
-        line1, = ax1.plot(standard_x, oss1_y, label=f"Template {template}", picker=5, alpha=0.7)
+        line1, = ax1.plot(standard_x, lss1_y, label=f"Template {template}", picker=5, alpha=0.7)
         lines_to_templates[line1] = str(template)  # Map line to template
 
         # Plot Kilosort data
-        line2, = ax2.plot(standard_x, oss2_y, label=f"Template {template}", picker=5, alpha=0.7)
+        line2, = ax2.plot(standard_x, lss2_y, label=f"Template {template}", picker=5, alpha=0.7)
         lines_to_templates[line2] = str(template)  # Map line to template
 
     # Adjust the main plot area to make room for TextBox on the right
@@ -393,29 +393,29 @@ def run(directory, file1, file2, eventfile, k):
     plt.tight_layout(rect=[0, 0, 0.8, 1])  # Adjust layout to make room for TextBox
     plt.show()
 
-    all_oss1 = []
-    all_oss2 = []
+    all_lss1 = []
+    all_lss2 = []
     for template in range(1, T + 1):
-        oss1_y = psth_data[template]['oss1_y']
-        oss2_y = psth_data[template]['oss2_y']
-        if not oss1_y:
-            oss1_y = [0] * len(standard_x)
-        if not oss2_y:
-            oss2_y = [0] * len(standard_x)
+        lss1_y = psth_data[template]['lss1_y']
+        lss2_y = psth_data[template]['lss2_y']
+        if not lss1_y:
+            lss1_y = [0] * len(standard_x)
+        if not lss2_y:
+            lss2_y = [0] * len(standard_x)
 
-        all_oss1.append(oss1_y)
-        all_oss2.append(oss2_y)
+        all_lss1.append(lss1_y)
+        all_lss2.append(lss2_y)
 
-    avg_oss1 = np.mean(all_oss1, axis=0)
-    avg_oss2 = np.mean(all_oss2, axis=0)
+    avg_lss1 = np.mean(all_lss1, axis=0)
+    avg_lss2 = np.mean(all_lss2, axis=0)
 
-    if np.max(avg_oss1) != 0:
-        avg_oss1 = avg_oss1 / np.max(avg_oss1)
-    if np.max(avg_oss2) != 0:
-        avg_oss2 = avg_oss2 / np.max(avg_oss2)
+    if np.max(avg_lss1) != 0:
+        avg_lss1 = avg_lss1 / np.max(avg_lss1)
+    if np.max(avg_lss2) != 0:
+        avg_lss2 = avg_lss2 / np.max(avg_lss2)
 
-    plt.plot(standard_x, avg_oss1, label="Average OSS", alpha=0.9)
-    plt.plot(standard_x, avg_oss2, label="Average KS", alpha=0.9)
+    plt.plot(standard_x, avg_lss1, label="Average LSS", alpha=0.9)
+    plt.plot(standard_x, avg_lss2, label="Average KS", alpha=0.9)
     plt.legend()
     plt.show()
 

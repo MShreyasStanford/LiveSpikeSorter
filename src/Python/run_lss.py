@@ -2,7 +2,7 @@ import sys
 import pathlib
 from pathlib import Path
 from crop_methods import crop_kilosort_output, parse_bin_meta_file
-from subset_templates import subset_oss_input_inplace, parse_channel_range
+from subset_templates import subset_lss_input_inplace, parse_channel_range
 from cmr_groups import CMR_MODES, compute_cmr_groups
 from sdm_processors import PROCESSORS, Context, default_values, to_exe_args
 import numpy as np
@@ -155,9 +155,9 @@ HINTS = {
     "MAX_TEMPLATES": ("Limit how many preclustered templates the sorter uses "
                       "(0 = use all). Fewer templates = less GPU work in "
                       "matchingPursuit = better real-time performance on low-spec "
-                      "GPUs, at some loss of detection. Applied when oss_input is "
+                      "GPUs, at some loss of detection. Applied when lss_input is "
                       "rebuilt, i.e. when Rerun Kilosort4 is ticked; a reused "
-                      "oss_input keeps the filter it was built with."),
+                      "lss_input keeps the filter it was built with."),
     "CMR": ("Common median reference grouping. Global = one median across all "
             "channels (Kilosort default). The ADC presets take the median over "
             "channels the probe samples at the same instant (NP1.0: 12 groups of 32, "
@@ -171,8 +171,8 @@ HINTS = {
                       "channels). Use this to focus the sorter on one region of "
                       "cortical space. Composes with Max templates: the channel "
                       "range narrows the field first, then Max templates keeps the "
-                      "most active survivors. Applied when oss_input is rebuilt, "
-                      "i.e. when Rerun Kilosort4 is ticked; a reused oss_input "
+                      "most active survivors. Applied when lss_input is rebuilt, "
+                      "i.e. when Rerun Kilosort4 is ticked; a reused lss_input "
                       "keeps the filter it was built with."),
     "SGLX_HOST": ("The IP address of the machine running SpikeGLX. If SpikeGLX is "
                   "running on this same machine, leave as 127.0.0.1. Shared by all "
@@ -192,7 +192,7 @@ HINTS = {
                       "produced at training time, which never updates -- this is the "
                       "control condition for drift experiments, not a "
                       "correction-free one. Shared by all sorters. Requires the "
-                      "universal-template exports in oss_input/ -- re-run Kilosort4 "
+                      "universal-template exports in lss_input/ -- re-run Kilosort4 "
                       "once if they are missing."),
     "DRIFT_WINDOW": ("Length in seconds of the window used to estimate drift. "
                      "Longer = more spikes = more robust estimate but slower to "
@@ -274,8 +274,8 @@ def run_processor_button(idx):
     """The selected processor's extra button (e.g. closedloop's baseline build)."""
     proc = PROCESSORS[sdm_processor_vars[idx].get()]
     label, hook = proc.button
-    oss_in = Path(base_path_vars[idx].get().strip()) / "oss_input"
-    res = hook(Context(oss_in, sdm_trigger_bin_ms_vars[idx].get().strip() or "100",
+    lss_in = Path(base_path_vars[idx].get().strip()) / "lss_input"
+    res = hook(Context(lss_in, sdm_trigger_bin_ms_vars[idx].get().strip() or "100",
                        processor_values(idx, proc.name)))
     msg = res.message
     if res.ok and res.subset is not None:
@@ -713,9 +713,9 @@ def input_errors():
                 errors.append(who + "Channel map file is empty (Kilosort4 needs one).")
             elif Path(chanmap).is_absolute() and not Path(chanmap).is_file():
                 errors.append(who + f"Channel map file not found ('{chanmap}').")
-        elif base and not (Path(base) / "oss_input" / "templates.npy").is_file() \
+        elif base and not (Path(base) / "lss_input" / "templates.npy").is_file() \
                 and not (ks_out and (Path(ks_out) / "templates.npy").is_file()):
-            errors.append(who + "no oss_input in BASE_PATH and no Kilosort output to build it "
+            errors.append(who + "no lss_input in BASE_PATH and no Kilosort output to build it "
                                 "from. Tick Rerun Kilosort4.")
 
         if template_toggle_vars[i].get():
@@ -980,8 +980,8 @@ def run_lss_multi():
     except Exception as e:
         print(f"Could not save GUI state: {e}")
 
-    # Curate OSS input dirs
-    OSS_DIRS = curate_oss_input_dir(BASE_PATHS, KS_OUTPUT_DIRS, BIN_FILES,
+    # Curate LSS input dirs
+    LSS_DIRS = curate_lss_input_dir(BASE_PATHS, KS_OUTPUT_DIRS, BIN_FILES,
                                      META_FILES, CHANMAP_FILES, RERUN_FLAGS,
                                      MAX_TEMPLATES, CHANNEL_RANGES, CMR_CONFIGS)
 
@@ -989,7 +989,7 @@ def run_lss_multi():
     for i, proc_name in enumerate(SDM_PROCESSORS):
         proc = PROCESSORS.get(proc_name)
         if SDM_FLAGS[i] and proc is not None and proc.prepare is not None:
-            res = proc.prepare(Context(Path(OSS_DIRS[i]), SDM_TRIGGER_BIN_MS[i] or "100",
+            res = proc.prepare(Context(Path(LSS_DIRS[i]), SDM_TRIGGER_BIN_MS[i] or "100",
                                        SDM_PARAMS[i].get(proc_name, {})))
             print(f"[{proc_name}] sorter {i+1} prepare{'' if res.ok else ' FAILED'}:\n{res.message}")
             PREPARED[i] = res
@@ -1003,7 +1003,7 @@ def run_lss_multi():
     arguments = {
         '--n_gpus': str(n),
         '--substream': PROBES,
-        '--oss_input': OSS_DIRS,
+        '--lss_input': LSS_DIRS,
         '--decoder_input': [str(d) + '\\' for d in decoder_input_dirs],
         '--spikes_output': [str(d / 'spikeOutput.txt') for d in decoder_input_dirs],
         '--cuda_output_dir': [str(d) + '\\' for d in cuda_output_dirs],
@@ -1076,8 +1076,8 @@ def run_lss_multi():
             print(f"{EXE_NAME} exited with code {rc}; see the messages above.")
 
         retrain_sources = {}   # sorter index -> (bin_path, meta_path)
-        for i, oss in enumerate(OSS_DIRS):
-            sentinel = Path(oss.rstrip('\\/')) / 'retrain_request.json'
+        for i, lss in enumerate(LSS_DIRS):
+            sentinel = Path(lss.rstrip('\\/')) / 'retrain_request.json'
             if not sentinel.exists():
                 continue
             try:
@@ -1098,7 +1098,7 @@ def run_lss_multi():
               f"{[i+1 for i in retrain_sources]} on the data recorded so far. "
               f"Sorting is stopped until this finishes.")
         rerun = [(i in retrain_sources) for i in range(len(BASE_PATHS))]
-        OSS_DIRS = curate_oss_input_dir(
+        LSS_DIRS = curate_lss_input_dir(
             BASE_PATHS, KS_OUTPUT_DIRS, BIN_FILES, META_FILES, CHANMAP_FILES,
             rerun, MAX_TEMPLATES, CHANNEL_RANGES, CMR_CONFIGS, retrain_sources=retrain_sources)
         print("[Retrain] Templates rebuilt. Relaunching sorter...")
@@ -1283,7 +1283,7 @@ def live_cluster_assignment(xs, ys, centroids, chunk=65536):
     """
     Final-cluster index the LIVE sorter would give each spike: the nearest (x, y)
     centroid, first one on ties -- LiveSorter::closestCluster. `centroids` is
-    [T, 2] in the order of oss_input/cluster_centroids.npy, so the returned index
+    [T, 2] in the order of lss_input/cluster_centroids.npy, so the returned index
     is the live template_id.
     """
     xs = np.asarray(xs, dtype=np.float32)
@@ -1320,7 +1320,7 @@ def save_match_baseline(ops, results_dir, st, tF, centroids):
     compared with, which gives each unit a permanent offset from 100%.
 
     centroids: the {cluster: (x, y)} dict from save_cluster_centroids. Its
-    order is the order curate_oss_input_dir writes to cluster_centroids.npy,
+    order is the order curate_lss_input_dir writes to cluster_centroids.npy,
     so entry i here is live template_id i. A unit that no training spike lands
     nearest to gets 0 (= no baseline).
     """
@@ -1428,47 +1428,47 @@ def snapshot_drift_stage(ops, st0, device=None):
     }
 
 
-def reused_template_filter_note(oss_in, filter_requested):
-    """Template filtering only runs when oss_input is rebuilt. For a reused oss_input,
+def reused_template_filter_note(lss_in, filter_requested):
+    """Template filtering only runs when lss_input is rebuilt. For a reused lss_input,
     say what it was built with whenever that could differ from the launcher's
     Template filtering settings ('' if there is nothing to say)."""
     built = None
     try:
-        built = json.loads((Path(oss_in) / 'subset_manifest.json').read_text())
+        built = json.loads((Path(lss_in) / 'subset_manifest.json').read_text())
     except (OSError, ValueError):
         pass
     if built is None:
-        return ("Template filtering settings were not applied: this oss_input was built "
+        return ("Template filtering settings were not applied: this lss_input was built "
                 "unfiltered and is reused as is. Tick Rerun Kilosort4 to rebuild it with "
                 "the filter.") if filter_requested else ""
     desc = f"{built.get('new_unclu_T')} of {built.get('original_unclu_T')} templates"
     chan = (built.get('channel_filter') or {}).get('channel_range')
     if chan:
         desc += f", probe channels {chan[0]}-{chan[1]}"
-    return (f"this oss_input was built with template filtering ({desc}) and is reused as "
+    return (f"this lss_input was built with template filtering ({desc}) and is reused as "
             f"is. Changes to the Template filtering settings since then take effect only "
             f"after Rerun Kilosort4.")
 
 
-def curate_oss_input_dir(BASE_PATHS, KS_OUTPUT_DIRS, BIN_FILES,
+def curate_lss_input_dir(BASE_PATHS, KS_OUTPUT_DIRS, BIN_FILES,
                          META_FILES, CHANMAP_FILES, RERUN_FLAGS,
                          MAX_TEMPLATES=None, CHANNEL_RANGES=None,
                          CMR_CONFIGS=None, retrain_sources=None):
     retrain_sources = retrain_sources or {}
-    OSS_DIRS = []
+    LSS_DIRS = []
     for i, base in enumerate(BASE_PATHS):
         ks_out = KS_OUTPUT_DIRS[i]
-        oss_in = base / 'oss_input'
+        lss_in = base / 'lss_input'
         # Kilosort4 is checked, or on the very first curate for this sorter.
-        if not RERUN_FLAGS[i] and (oss_in / 'templates.npy').exists():
-            print(f"Reusing existing oss_input for sorter {i+1} "
+        if not RERUN_FLAGS[i] and (lss_in / 'templates.npy').exists():
+            print(f"Reusing existing lss_input for sorter {i+1} "
                   "(Rerun Kilosort4 unchecked); skipping Kilosort4/torch-dependent steps.")
             note = reused_template_filter_note(
-                oss_in, bool(MAX_TEMPLATES and MAX_TEMPLATES[i] not in ("", "0"))
+                lss_in, bool(MAX_TEMPLATES and MAX_TEMPLATES[i] not in ("", "0"))
                         or bool(CHANNEL_RANGES and CHANNEL_RANGES[i]))
             if note:
                 print(f"NOTE (sorter {i+1}): {note}")
-            OSS_DIRS.append(str(oss_in) + '\\')
+            LSS_DIRS.append(str(lss_in) + '\\')
             continue
 
         try:
@@ -1476,7 +1476,7 @@ def curate_oss_input_dir(BASE_PATHS, KS_OUTPUT_DIRS, BIN_FILES,
             from kilosort.preprocessing import get_drift_matrix
             from kilosort.template_matching import prepare_extract
         except ImportError as e:
-            print("Error: curating oss_input/ requires the Kilosort4 training "
+            print("Error: curating lss_input/ requires the Kilosort4 training "
                   "dependencies (torch, kilosort, ...).\n"
                   "Create the LSS environment from the repository root with:\n"
                   "    conda env create -f environment.yml\n"
@@ -1550,50 +1550,48 @@ def curate_oss_input_dir(BASE_PATHS, KS_OUTPUT_DIRS, BIN_FILES,
         pre_wf = torch.einsum('ijk,jl->kil', torch.tensor(Wall3), torch.tensor(wPCA)).permute(1,2,0).contiguous().numpy()
         print(f"Detected {channel_map.shape[0]} channels, {templates.shape[0]} templates")
 
-        oss_in.mkdir(parents=True, exist_ok=True)
+        lss_in.mkdir(parents=True, exist_ok=True)
         # crop core tensors
         crop_kilosort_output(templates, whitening_mat, channel_map,
-                              range(channel_map.shape[0]), range(templates.shape[0]), oss_in)
+                              range(channel_map.shape[0]), range(templates.shape[0]), lss_in)
         # save all other outputs
-        np.save(oss_in / 'amplitudes.npy', amplitudes)
-        np.save(oss_in / 'spike_times.npy', spike_times)
-        np.save(oss_in / 'spike_templates.npy',    spike_templates)
-        np.save(oss_in / 'spike_detection_templates.npy', spike_detection_templates)
-        np.save(oss_in / 'templates.npy',          templates)
-        np.save(oss_in / 'whitening_mat.npy',      whitening_mat)
-        np.save(oss_in / 'channel_map.npy',        channel_map)
-        np.save(oss_in / 'spike_positions.npy',    spike_positions)
-        np.savez(oss_in / 'ops.npz', **ops)
-        np.save(oss_in / 'Wall3.npy', Wall3)
-        np.save(oss_in / 'ctc.npy', ctc)
-        np.save(oss_in / 'ctc_permuted.npy', ctc_p)
-        np.save(oss_in / 'wPCA.npy', wPCA)
-        np.save(oss_in / 'wPCA_permuted.npy', wPCA_p)
-        np.save(oss_in / 'cluster_centroids.npy', centroids)
-        np.save(oss_in / 'hp_filter.npy', hpf)
-        np.save(oss_in / 'drift_matrix.npy', drift_matrix)
+        np.save(lss_in / 'amplitudes.npy', amplitudes)
+        np.save(lss_in / 'spike_times.npy', spike_times)
+        np.save(lss_in / 'spike_templates.npy',    spike_templates)
+        np.save(lss_in / 'spike_detection_templates.npy', spike_detection_templates)
+        np.save(lss_in / 'templates.npy',          templates)
+        np.save(lss_in / 'whitening_mat.npy',      whitening_mat)
+        np.save(lss_in / 'channel_map.npy',        channel_map)
+        np.save(lss_in / 'spike_positions.npy',    spike_positions)
+        np.savez(lss_in / 'ops.npz', **ops)
+        np.save(lss_in / 'Wall3.npy', Wall3)
+        np.save(lss_in / 'ctc.npy', ctc)
+        np.save(lss_in / 'ctc_permuted.npy', ctc_p)
+        np.save(lss_in / 'wPCA.npy', wPCA)
+        np.save(lss_in / 'wPCA_permuted.npy', wPCA_p)
+        np.save(lss_in / 'cluster_centroids.npy', centroids)
+        np.save(lss_in / 'hp_filter.npy', hpf)
+        np.save(lss_in / 'drift_matrix.npy', drift_matrix)
         # Median reference groups Kilosort trained with (absent = stock global median)
         cg_src = ks_out / 'car_groups.npy'
         car_groups = np.load(cg_src) if cg_src.exists() else np.zeros(channel_map.shape[0], dtype=np.int32)
-        np.save(oss_in / 'car_groups.npy', car_groups.astype(np.int32))
-        np.save(oss_in / 'iCC.npy', iCC)
-        np.save(oss_in / 'iU.npy', iU)
-        np.save(oss_in / 'Ucc.npy', Ucc)
-        np.save(oss_in / 'xc.npy', xc)
-        np.save(oss_in / 'yc.npy', yc)
-        np.save(oss_in / 'preclustered_template_waveforms.npy', pre_wf)
-        np.save(oss_in / 'cluster_centroids_pca.npy', cluster_centroids_pca)
-        # Training-recording match baseline (absent on oss_input dirs built by an
-        # older launcher -- the GUI falls back to showing raw match strength).
+        np.save(lss_in / 'car_groups.npy', car_groups.astype(np.int32))
+        np.save(lss_in / 'iCC.npy', iCC)
+        np.save(lss_in / 'iU.npy', iU)
+        np.save(lss_in / 'Ucc.npy', Ucc)
+        np.save(lss_in / 'xc.npy', xc)
+        np.save(lss_in / 'yc.npy', yc)
+        np.save(lss_in / 'preclustered_template_waveforms.npy', pre_wf)
+        np.save(lss_in / 'cluster_centroids_pca.npy', cluster_centroids_pca)
         mb_src = ks_out / 'match_baseline.npy'
         if mb_src.exists():
-            np.save(oss_in / 'match_baseline.npy', np.load(mb_src))
+            np.save(lss_in / 'match_baseline.npy', np.load(mb_src))
         else:
             print("Note: match_baseline.npy not in kilosort output; "
                   "re-run Kilosort4 to enable % of training match.")
         # --- Real-time drift estimation exports ---
         iKxx = np.ascontiguousarray(np.array(ops['iKxx'], dtype=np.float32))
-        np.save(oss_in / 'iKxx.npy', iKxx)
+        np.save(lss_in / 'iKxx.npy', iKxx)
 
         binning_depth = float(ops['settings']['binning_depth'])
         sig_interp    = float(ops['settings']['sig_interp'])
@@ -1606,7 +1604,7 @@ def curate_oss_input_dir(BASE_PATHS, KS_OUTPUT_DIRS, BIN_FILES,
         if drift_snapshot is not None:
             for key in ('ud_wTEMP', 'ud_iC', 'ud_iC2', 'ud_weigh',
                         'ud_ycup', 'ud_xcup', 'ks_F0', 'ks_dshift'):
-                np.save(oss_in / f'{key}.npy', drift_snapshot[key])
+                np.save(lss_in / f'{key}.npy', drift_snapshot[key])
             print(f"  drift detector: {drift_snapshot['scalars']['n_filters']} "
                   f"template positions, ks_F0 {drift_snapshot['ks_F0'].shape}")
         else:
@@ -1614,7 +1612,7 @@ def curate_oss_input_dir(BASE_PATHS, KS_OUTPUT_DIRS, BIN_FILES,
                   "(Kilosort4 was not re-run this launch). Live drift "
                   "estimation will stay off until you re-run Kilosort4 once.")
 
-        with open(oss_in / 'misc.txt', 'w') as f:
+        with open(lss_in / 'misc.txt', 'w') as f:
             f.write(f"nt0min:{ops['nt0min']}\n")
             f.write(f"numNearestChans:{ops['settings']['nearest_chans']}\n")
             f.write(f"Th_learned:{ops['Th_learned']}\n")
@@ -1637,14 +1635,14 @@ def curate_oss_input_dir(BASE_PATHS, KS_OUTPUT_DIRS, BIN_FILES,
         except (ValueError, TypeError):
             n_keep = 0
         chan_range = parse_channel_range(CHANNEL_RANGES[i]) if CHANNEL_RANGES else None
-        # oss_input was just rebuilt unfiltered; drop the record of any earlier filter.
-        (oss_in / 'subset_manifest.json').unlink(missing_ok=True)
+        # lss_input was just rebuilt unfiltered; drop the record of any earlier filter.
+        (lss_in / 'subset_manifest.json').unlink(missing_ok=True)
         if n_keep > 0 or chan_range is not None:
-            subset_oss_input_inplace(oss_in, n_keep, metric="spikes",
+            subset_lss_input_inplace(lss_in, n_keep, metric="spikes",
                                      allow_below_t=True, channel_range=chan_range)
 
-        OSS_DIRS.append(str(oss_in) + '\\')
-    return OSS_DIRS
+        LSS_DIRS.append(str(lss_in) + '\\')
+    return LSS_DIRS
 
 if __name__ == '__main__':
     run_lss_multi()

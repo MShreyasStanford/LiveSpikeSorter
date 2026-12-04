@@ -320,10 +320,10 @@ def dict_numpy_to_torch(ops):
     else:
         return ops
 
-class OSS:
+class LSS:
     def __init__(self, config):
         # Setup logger
-        self.logger = logging.getLogger('OSS Logger')
+        self.logger = logging.getLogger('LSS Logger')
         self.logger.setLevel(logging.DEBUG)
 
         ch = logging.StreamHandler()
@@ -339,7 +339,7 @@ class OSS:
         self.ibatch: int 
         self.W : int
         self.bin_file: str
-        self.oss_training_path: Path
+        self.lss_training_path: Path
         self.ks_output_dir: Path
         self.bin_meta_file: str
         self.dtype: np.dtype
@@ -354,10 +354,10 @@ class OSS:
         self.last_processed_sample = self.start_sample
 
         # Load data from Kilosort
-        self.templates = np.load(self.oss_training_path / "templates.npy")
-        self.whitening = np.load(self.oss_training_path / "whiteningMat.npy")
-        self.channel_mask = np.load(self.oss_training_path / "channelMask.npy")
-        self.template_map = np.load(self.oss_training_path / "templateMap.npy")
+        self.templates = np.load(self.lss_training_path / "templates.npy")
+        self.whitening = np.load(self.lss_training_path / "whiteningMat.npy")
+        self.channel_mask = np.load(self.lss_training_path / "channelMask.npy")
+        self.template_map = np.load(self.lss_training_path / "templateMap.npy")
         self.inverse_template_map = { self.template_map[i] : i for i in range(len(self.template_map)) }
         self.spike_times = np.load(self.ks_output_dir / "spike_times.npy")
         self.spike_templates = np.load(self.ks_output_dir / "spike_templates.npy")
@@ -389,7 +389,7 @@ class OSS:
         self.C = self.templates.shape[2]
         self.W = self.ops['batch_size']
         self.imap = self.get_imap()
-        self.logger.info(f"Loaded data from {self.oss_training_path} and {self.ks_output_dir} with parameters T = {self.templates.shape[0]} M = {self.templates.shape[1]} C = {self.templates.shape[2]}")
+        self.logger.info(f"Loaded data from {self.lss_training_path} and {self.ks_output_dir} with parameters T = {self.templates.shape[0]} M = {self.templates.shape[1]} C = {self.templates.shape[2]}")
         self.logger.info(f"Sorting will be performed on channels: {min(self.channel_mask)} to {max(self.channel_mask)}")
         self.logger.info(f"Sorting will be performed on templates: {min(self.template_map)} to {max(self.template_map)}")
         self.logger.info(f"Kilosort sorted spikes from sample {min(self.spike_times)} to {max(self.spike_times)}")
@@ -1000,15 +1000,15 @@ BASE_PATH = Path(DRIVE_PATH, "SGL_DATA", "05_31")
 BIN_DIR = Path(BASE_PATH, "imec_raw")
 KS_OUTPUT_DIR = Path('C:/', 'Users', 'Spike Sorter', 'source', 'repos', 'OnlineSpikes_v2', 'src', 'kilosort4')
 DECODER_INPUT_DIR = Path(BASE_PATH, "decoder_input")
-CROPPED_OUTPUT_DIR = Path(BASE_PATH, "oss_training")
-CROPPED_OUTPUT_DIR_1 = Path(BASE_PATH, "oss_training_1")
-CROPPED_OUTPUT_DIR_2 = Path(BASE_PATH, "oss_training_2")
+CROPPED_OUTPUT_DIR = Path(BASE_PATH, "lss_training")
+CROPPED_OUTPUT_DIR_1 = Path(BASE_PATH, "lss_training_1")
+CROPPED_OUTPUT_DIR_2 = Path(BASE_PATH, "lss_training_2")
 BIN_FILE = "240531_g0_t0.imec0.ap.bin"
 BIN_META_FILE = "240531_g0_t0.imec0.ap.meta"
 CHANNEL_MAP_FILE = "neuropixels_NHP_channel_map_dev_staggered_v1.mat"
 CPP_MAIN_FILE = Path(r"C:\Users\Spike Sorter\source\repos\OnlineSpikes_v2\x64\RELEASE", "OnlineSpikes.exe")
 SPIKES_OUTPUT_FILE = Path(BASE_PATH, "sorter_output", "spikeOutput.txt")
-OSS_TRAINING_PATH = Path("C:/SGL_DATA/05_31/oss_training_std/")
+LSS_TRAINING_PATH = Path("C:/SGL_DATA/05_31/lss_training_std/")
 
 config = {
     "tau": 0.11,
@@ -1018,14 +1018,14 @@ config = {
     "ibatch": 0, # number between 0 and 200 for Kilosort
     "bin_file": BIN_DIR / BIN_FILE,
     "bin_meta_file": BIN_DIR / BIN_META_FILE,
-    "oss_training_path": Path(BASE_PATH, "oss_training_full"),
+    "lss_training_path": Path(BASE_PATH, "lss_training_full"),
     "ks_output_dir" : KS_OUTPUT_DIR,
     "dtype": np.float32,
     "debug_plots": False,
     "eventfile": DECODER_INPUT_DIR / "eventfile.txt",
-    "output_dir": BASE_PATH / "python_oss_output"
+    "output_dir": BASE_PATH / "python_lss_output"
 }
 
 
-sorter = OSS(config)
+sorter = LSS(config)
 sorter.run()

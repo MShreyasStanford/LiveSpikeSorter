@@ -64,7 +64,7 @@ InputGUI::InputGUI(InputParameters cmdLineParams)
 	Params.mapDeviceFilePaths = cmdLineParams.mapDeviceFilePaths;
 	Params.mapDecoderInputFolders = cmdLineParams.mapDecoderInputFolders;
 	Params.mapSpikeFiles = cmdLineParams.mapSpikeFiles;
-	Params.mapOSSOutputFolders = cmdLineParams.mapOSSOutputFolders;
+	Params.mapLSSOutputFolders = cmdLineParams.mapLSSOutputFolders;
 	Params.mapDeviceSubstreams = cmdLineParams.mapDeviceSubstreams;
 
 	/* Fill in missing keys (if any) */
@@ -78,7 +78,7 @@ InputGUI::InputGUI(InputParameters cmdLineParams)
 	ensure_key(Params.mapDeviceFilePaths, Params.sInputFolder);
 	ensure_key(Params.mapDecoderInputFolders, Params.sDecoderInputFolder);
 	ensure_key(Params.mapSpikeFiles, Params.sSpikesFile);
-	ensure_key(Params.mapOSSOutputFolders, Params.sOSSOutputFolder);
+	ensure_key(Params.mapLSSOutputFolders, Params.sLSSOutputFolder);
 
 	Params.bSkipInputGui = cmdLineParams.bSkipInputGui;
 	Params.sSpikeStreamAddr = cmdLineParams.sSpikeStreamAddr;
@@ -359,7 +359,7 @@ void  InputGUI::gatherSorterParameters() {
 	}
 }
 
-void InputGUI::gatherParallelizedOSSInputs() {
+void InputGUI::gatherParallelizedLSSInputs() {
 	if (Params.vSelectedDevices.size() > 1) {
 		for (size_t i = 0; i < Params.vSelectedDevices.size(); ++i) {
 			std::string label = "Input Folder for Device " + std::to_string(Params.vSelectedDevices[i]) + ": ";
@@ -438,7 +438,7 @@ void InputGUI::gatherInputParameters(bool &finished, bool &isNetworking)
 
 	if (Params.vSelectedDevices.size() > 1 && Params.iSorterType == 0) {
 		if (ImGui::CollapsingHeader("Parallelized LSS Parameters"))
-			gatherParallelizedOSSInputs();
+			gatherParallelizedLSSInputs();
 	}
 
 	if (ImGui::CollapsingHeader("Decoder Parameters"))

@@ -271,8 +271,8 @@ LiveSorter::LiveSorter(
 	p2p(0),
 	W(params.iMinScanWindow + params.iMaxScanWindow),
 	rootMeanSquared(0),
-	ossOutputDir(params.sOSSOutputFolder),
-	ossInputDir(params.sInputFolder),
+	lssOutputDir(params.sLSSOutputFolder),
+	lssInputDir(params.sInputFolder),
 	spikesFileOut(),
 	recordingOffset(0),
 	substream(params.iSubstream),
@@ -340,20 +340,20 @@ void LiveSorter::initializeSorter(InputParameters params) {
 	// Ensure output directory exists and open the spike output file
 	{
 		namespace fs = std::experimental::filesystem;
-		fs::path outputDir(ossOutputDir);
-		if (!ossOutputDir.empty() && !fs::exists(outputDir)) {
-			std::cout << "Creating output directory: " << ossOutputDir << std::endl;
+		fs::path outputDir(lssOutputDir);
+		if (!lssOutputDir.empty() && !fs::exists(outputDir)) {
+			std::cout << "Creating output directory: " << lssOutputDir << std::endl;
 			fs::create_directories(outputDir);
 		}
 
-		std::string spikesFilePath = ossOutputDir + "spikeOutput.txt";
+		std::string spikesFilePath = lssOutputDir + "spikeOutput.txt";
 
 		// If a previous spikeOutput.txt exists, rename it with an incremented suffix
 		if (fs::exists(spikesFilePath)) {
 			int suffix = 1;
 			std::string renamedPath;
 			do {
-				renamedPath = ossOutputDir + "spikeOutput_" + std::to_string(suffix) + ".txt";
+				renamedPath = lssOutputDir + "spikeOutput_" + std::to_string(suffix) + ".txt";
 				suffix++;
 			} while (fs::exists(renamedPath));
 			std::cout << "Renaming existing " << spikesFilePath << " -> " << renamedPath << std::endl;
@@ -372,7 +372,7 @@ void LiveSorter::initializeSorter(InputParameters params) {
 	setDevice(params.uSelectedDevice, &cudnnConvObj);
 	_CUDA_CALL(cudaSetDevice(params.uSelectedDevice));
 
-	std::cout << "OSS started with device number " << params.uSelectedDevice << " and input directory "
+	std::cout << "LSS started with device number " << params.uSelectedDevice << " and input directory "
 		<< params.sInputFolder << std::endl;
 
 	// Initialize cuBLAS handle
@@ -752,7 +752,7 @@ static std::string jsonEscape(const std::string& s) {
 }
 
 // Drift retrain
-void LiveSorter::handleRetrainRequest(const OSSSpecificParams& osParams)
+void LiveSorter::handleRetrainRequest(const LSSSpecificParams& osParams)
 {
 	namespace fs = std::experimental::filesystem;
 
@@ -786,7 +786,7 @@ void LiveSorter::handleRetrainRequest(const OSSSpecificParams& osParams)
 	if (!sglxSock->finalizeRecording())
 		std::cerr << "[Retrain] Warning: sglx_setRecordingEnable(false) failed; the file may not be finalized." << std::endl;
 
-	std::string sentinelPath = ossInputDir + "retrain_request.json";
+	std::string sentinelPath = lssInputDir + "retrain_request.json";
 	std::ofstream out(sentinelPath, std::ios::trunc);
 	if (!out) {
 		std::cerr << "[Retrain] Could not open " << sentinelPath
@@ -845,8 +845,8 @@ void LiveSorter::runSpikeSorting()
 	std::vector<float> matchScores;
 	memset(lastSpikeTime.data(), 0, sizeof(long) * T);
 
-	// Parameters specific to each individual OSS during parallelization
-	OSSSpecificParams osParams = {
+	// Parameters specific to each individual LSS during parallelization
+	LSSSpecificParams osParams = {
 		C,
 		channelMap,
 		substream
@@ -1364,7 +1364,7 @@ void LiveSorter::writeSpikesToFile(std::vector<long> times, std::vector<long> te
 	if (!spikesFileOut.is_open() || spikesFileOut.fail()) {
 		std::cerr << "WARNING: Spike output file is not writable, attempting to reopen..." << std::endl;
 		spikesFileOut.clear();
-		spikesFileOut.open(ossOutputDir + "spikeOutput.txt", std::ios::app); // append to avoid clobbering current run's data
+		spikesFileOut.open(lssOutputDir + "spikeOutput.txt", std::ios::app); // append to avoid clobbering current run's data
 		if (!spikesFileOut.is_open()) {
 			std::cerr << "ERROR: Could not reopen spike output file!" << std::endl;
 			return;

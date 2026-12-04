@@ -18,7 +18,7 @@ struct InputParameters {
 								sDataAccquisitionHost{},
 								sDecoderWorkFolder{},
 								sDecoderInputFolder{},
-								sOSSOutputFolder{},
+								sLSSOutputFolder{},
 								sdmIP{},
 								sdmProcessorType{ "zscore" },
 								sSpikeStreamAddr{};   // "host:port" for the public UDP spike stream; empty = off
@@ -31,7 +31,7 @@ struct InputParameters {
 	std::vector<long>			vSdmActivitySubset{};
 
 	std::map<uint16, std::string>	mapDeviceFilePaths,
-								mapOSSOutputFolders,
+								mapLSSOutputFolders,
 								mapDecoderInputFolders,
 								mapSpikeFiles;
 

@@ -12,13 +12,13 @@ Live Spike Sorter (LSS) is a GPU-accelerated real-time spike sorter for extracel
 
 | Requirement | Version / Notes |
 | :---- | :---- |
-| **Operating system** | Windows 10 or 11, 64-bit |
-| **NVIDIA GPU** | Compute capability 7.5 (Turing) through 8.9 (Ada). |
+| **Operating system** | Windows |
+| **NVIDIA GPU** | Compute capability 7.5 or higher |
 | **NVIDIA driver** | 522.06 or newer |
 | **Python** | 3.10 – 3.12 (installed by conda) |
 | **CUDA** | 11.8 (installed by conda) |
 | **cuDNN** | 8.9.7 (installed by conda) |
-| **Kilosort4** | 4.0.13 from PyPI (installed by conda)|
+| **Kilosort4** | 4.0.13 (installed by conda)|
 | **SpikeGLX** | Latest release |
 | **CPU** | Your processor should not be a bottleneck so long as your device [can run Kilosort](https://kilosort.readthedocs.io/en/latest/hardware.html). <br> If SpikeGLX acquisition is also on the same machine, we refer to their [hardware requirements](https://github.com/billkarsh/SpikeGLX/blob/master/Markdown/SystemRequirements_PXI.md) |
 | **RAM** | Same as above |

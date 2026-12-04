@@ -16,7 +16,7 @@ typedef unsigned long long t_ull;
 enum streamTypes { NIDQ, OBX, IMEC }; // No OBX support currently
 
 // Parameters specific to each live spike sorter if parallelized
-struct OSSSpecificParams {
+struct LSSSpecificParams {
 	long lNChans;
 	std::vector<int> vImecChannels;
 	int substream;
@@ -38,12 +38,12 @@ public:
 	virtual bool   connect() { return false; };
 	virtual void   disconnect() {};
 
-	virtual t_ull   getStreamSampleCt(int streamType, OSSSpecificParams osParams) = 0;
-	virtual t_ull   fetchLatest(float *fData, OSSSpecificParams osParams, t_ull lStartCt = ULLONG_MAX) = 0;
-	virtual t_ull	fetchLatest_TC(float *fData, OSSSpecificParams osParams, t_ull lStartCt = ULLONG_MAX) = 0;
-	virtual t_ull   fetchFromPlace(float *fData, OSSSpecificParams osParams, t_ull lStartCt) = 0;
+	virtual t_ull   getStreamSampleCt(int streamType, LSSSpecificParams osParams) = 0;
+	virtual t_ull   fetchLatest(float *fData, LSSSpecificParams osParams, t_ull lStartCt = ULLONG_MAX) = 0;
+	virtual t_ull	fetchLatest_TC(float *fData, LSSSpecificParams osParams, t_ull lStartCt = ULLONG_MAX) = 0;
+	virtual t_ull   fetchFromPlace(float *fData, LSSSpecificParams osParams, t_ull lStartCt) = 0;
 	virtual t_ull	initNidqStream() = 0;
-	virtual t_ull	fetchEventInfo(int &eventLabel, t_ull lStartCt, OSSSpecificParams osParams) = 0;
+	virtual t_ull	fetchEventInfo(int &eventLabel, t_ull lStartCt, LSSSpecificParams osParams) = 0;
 	virtual void	setDigitalOut(int signal = 0) {};
 
 	virtual bool   isRunning() { return true; };
@@ -51,10 +51,10 @@ public:
 	virtual bool   stopRun() { return true; };
 
 	// For drift retrain
-	virtual bool   getSaveInfo(RetrainSaveInfo& /*info*/, OSSSpecificParams /*osParams*/) { return false; }
+	virtual bool   getSaveInfo(RetrainSaveInfo& /*info*/, LSSSpecificParams /*osParams*/) { return false; }
 	virtual bool   finalizeRecording() { return false; }
 
-	virtual void   waitUntil(t_ull lCt, OSSSpecificParams osParams) {};
+	virtual void   waitUntil(t_ull lCt, LSSSpecificParams osParams) {};
 
 protected:
 	// Short vector data buffers
@@ -80,22 +80,22 @@ public:
 	bool   connect();
 	void   disconnect();
 
-	t_ull   getStreamSampleCt(int streamType, OSSSpecificParams osParams);
-	t_ull   fetchLatest(float *fData, OSSSpecificParams osParams, t_ull lStartCt = ULLONG_MAX);
-	t_ull	fetchLatest_TC(float *fData, OSSSpecificParams osParams, t_ull lStartCt = ULLONG_MAX);
-	t_ull   fetchFromPlace(float *fData, OSSSpecificParams osParams, t_ull lStartCt);
+	t_ull   getStreamSampleCt(int streamType, LSSSpecificParams osParams);
+	t_ull   fetchLatest(float *fData, LSSSpecificParams osParams, t_ull lStartCt = ULLONG_MAX);
+	t_ull	fetchLatest_TC(float *fData, LSSSpecificParams osParams, t_ull lStartCt = ULLONG_MAX);
+	t_ull   fetchFromPlace(float *fData, LSSSpecificParams osParams, t_ull lStartCt);
 	t_ull	initNidqStream();
-	t_ull	fetchEventInfo(int &eventLabel, t_ull lStartCt, OSSSpecificParams osParams);
+	t_ull	fetchEventInfo(int &eventLabel, t_ull lStartCt, LSSSpecificParams osParams);
 	void	setDigitalOut(int signal = 0);
 
 	bool   isRunning();
 	bool   startRun();
 	bool   stopRun();
 
-	bool   getSaveInfo(RetrainSaveInfo& info, OSSSpecificParams osParams);
+	bool   getSaveInfo(RetrainSaveInfo& info, LSSSpecificParams osParams);
 	bool   finalizeRecording();
 
-	void   waitUntil(t_ull lWaitUntilCt, OSSSpecificParams osParams);
+	void   waitUntil(t_ull lWaitUntilCt, LSSSpecificParams osParams);
 
 	std::string getHost() { return m_sHost; };
 	uint16      getPort() { return m_uPort; };

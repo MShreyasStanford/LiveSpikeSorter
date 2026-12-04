@@ -114,7 +114,7 @@ def LOO_accuracy(spike_times, spike_templates, spike_amplitudes,
 base_dir = Path('C:/', 'SGL_DATA', 'joplin_20240222')
 decoder_dir = base_dir / "decoder_input"
 ks_dir = base_dir / "kilosort4"
-oss_dir = base_dir / "cuda_output"
+lss_dir = base_dir / "cuda_output"
 
 # List of eventfiles.
 eventfile_names = ["eventfile_15.txt", "eventfile_26.txt", "eventfile_37.txt", "eventfile_48.txt"]
@@ -132,19 +132,19 @@ ks_spike_times = np.load(ks_dir / "spike_times.npy")
 ks_spike_templates = np.load(ks_dir / "spike_templates.npy")
 ks_spike_amplitudes = np.load(ks_dir / "amplitudes.npy")
 
-# Load OSS spikes.
-oss_spike_times = []
-oss_spike_templates = []
-oss_spike_amplitudes = []
-with open(oss_dir / 'spikeOutput_train_test.txt', 'r') as f:
+# Load LSS spikes.
+lss_spike_times = []
+lss_spike_templates = []
+lss_spike_amplitudes = []
+with open(lss_dir / 'spikeOutput_train_test.txt', 'r') as f:
     for line in f:
         tokens = line.split(',')
-        oss_spike_times.append(int(tokens[0]))
-        oss_spike_templates.append(int(tokens[1]))
-        oss_spike_amplitudes.append(float(tokens[2]))
-oss_spike_times = np.array(oss_spike_times)
-oss_spike_templates = np.array(oss_spike_templates)
-oss_spike_amplitudes = np.array(oss_spike_amplitudes)
+        lss_spike_times.append(int(tokens[0]))
+        lss_spike_templates.append(int(tokens[1]))
+        lss_spike_amplitudes.append(float(tokens[2]))
+lss_spike_times = np.array(lss_spike_times)
+lss_spike_templates = np.array(lss_spike_templates)
+lss_spike_amplitudes = np.array(lss_spike_amplitudes)
 
 print("Spike data loaded successfully.")
 
@@ -163,12 +163,12 @@ def load_event_data(event_file_path):
 lookahead_starts = np.arange(-200, 501, 10)
 lookahead_ends = lookahead_starts + 100
 loo_ks_avg = []   # Averaged LOO accuracy for Kilosort.
-loo_oss_avg = []  # Averaged LOO accuracy for OSS.
+loo_lss_avg = []  # Averaged LOO accuracy for LSS.
 
 # Loop over each lookahead start time.
 for la in lookahead_starts:
     ks_acc_list = []
-    oss_acc_list = []
+    lss_acc_list = []
     
     print(f"Computing LOO for lookahead = {la} ms over {len(eventfile_paths)} eventfiles.")
     
@@ -178,22 +178,22 @@ for la in lookahead_starts:
         
         acc_ks = LOO_accuracy(ks_spike_times, ks_spike_templates, ks_spike_amplitudes,
                               event_times, event_labels, training_start, training_end, la)
-        acc_oss = LOO_accuracy(oss_spike_times, oss_spike_templates, oss_spike_amplitudes,
+        acc_lss = LOO_accuracy(lss_spike_times, lss_spike_templates, lss_spike_amplitudes,
                                event_times, event_labels, training_start, training_end, la)
         ks_acc_list.append(acc_ks)
-        oss_acc_list.append(acc_oss)
+        lss_acc_list.append(acc_lss)
     
     # Average over eventfiles.
     loo_ks_avg.append(np.mean(ks_acc_list))
-    loo_oss_avg.append(np.mean(oss_acc_list))
+    loo_lss_avg.append(np.mean(lss_acc_list))
 
 # Plot the averaged LOO accuracy over lookahead start times for both methods.
 np.save(f"{base_dir / 'loo_ks_avg.npy'}", loo_ks_avg)
-np.save(f"{base_dir / 'loo_oss_avg.npy'}", loo_oss_avg)
+np.save(f"{base_dir / 'loo_lss_avg.npy'}", loo_lss_avg)
 
 plt.figure(figsize=(10, 6))
 plt.plot(lookahead_ends, loo_ks_avg, label='Kilosort', marker='o')
-plt.plot(lookahead_ends, loo_oss_avg, label='LSS', marker='s')
+plt.plot(lookahead_ends, loo_lss_avg, label='LSS', marker='s')
 plt.xlabel("Lookahead Start (ms)")
 plt.ylabel("LOO Accuracy (%)")
 plt.title("Averaged LOO Accuracy vs. Lookahead Start Time (over 4 eventfiles)")

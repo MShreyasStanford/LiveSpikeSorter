@@ -9,7 +9,7 @@
 // TODO: REMOVE THIS DEPENDENECY, because weird stuff happens when I try to... everything crashes and nothing runs
 // when I change this to something else, and this weird folder will show up as the default for one of the inputs
 #define _FILE_PATH "C:\\SGL_DATA\\01_27_p1_templategeneration_g0\\01_27_p1_templategeneration_g0_imec0\\"
-#define _FOLDER "oss_cont100\\"
+#define _FOLDER "lss_cont100\\"
 
 
 class InputGUI {
@@ -44,7 +44,7 @@ private:
 	void gatherSpikeSorterParameters();
 	void gatherThresholdCrossingParameters();
 	void gatherSorterParameters();
-	void gatherParallelizedOSSInputs();
+	void gatherParallelizedLSSInputs();
 	void gatherDecoderParameters();
 	double CalcBytes(long L, long C, long M, long MaxWin, long MinWin, long SpikesExpected);
 

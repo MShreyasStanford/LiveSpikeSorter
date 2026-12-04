@@ -86,7 +86,7 @@ void StreamDataSocket::disconnect() {
 }
 
 
-t_ull StreamDataSocket::getStreamSampleCt(int streamType, OSSSpecificParams osParams) {
+t_ull StreamDataSocket::getStreamSampleCt(int streamType, LSSSpecificParams osParams) {
 	//m_mSGlxMutex.lock();
 	std::unique_lock<std::mutex> lock(sglxMutex);
 	t_ull sampleCt = (streamType == IMEC) ? sglx_getStreamSampleCount(S, streamType, osParams.substream) : sglx_getStreamSampleCount(S, streamType, 0);
@@ -95,7 +95,7 @@ t_ull StreamDataSocket::getStreamSampleCt(int streamType, OSSSpecificParams osPa
 }
 
 // Drift retrain
-bool StreamDataSocket::getSaveInfo(RetrainSaveInfo& info, OSSSpecificParams osParams) {
+bool StreamDataSocket::getSaveInfo(RetrainSaveInfo& info, LSSSpecificParams osParams) {
 	std::unique_lock<std::mutex> lock(sglxMutex);
 
 	bool ok = true;
@@ -127,7 +127,7 @@ t_ull StreamDataSocket::fetch(std::vector<short> &data, t_sglxconn &S, int strea
 }
 
 // fetchLatest: lStreamSampleCt (the start of the fetch) can change
-t_ull StreamDataSocket::fetchLatest(float *fData, OSSSpecificParams osParams, t_ull lStartCt) {
+t_ull StreamDataSocket::fetchLatest(float *fData, LSSSpecificParams osParams, t_ull lStartCt) {
 	Timer timer("fetchLatest()");
 	t_ull lLatestCt = getStreamSampleCt(IMEC, osParams);
 
@@ -150,7 +150,7 @@ t_ull StreamDataSocket::fetchLatest(float *fData, OSSSpecificParams osParams, t_
 	return lLatestCt;
 }
 
-t_ull StreamDataSocket::fetchLatest_TC(float *fData, OSSSpecificParams osParams, t_ull lStartCt) {
+t_ull StreamDataSocket::fetchLatest_TC(float *fData, LSSSpecificParams osParams, t_ull lStartCt) {
 	t_ull lLatestCt = getStreamSampleCt(IMEC, osParams);
 
 	// If default start value, fetch the min size. Otherwise, calculate the number of samples from lStartCt to current
@@ -178,7 +178,7 @@ t_ull StreamDataSocket::fetchLatest_TC(float *fData, OSSSpecificParams osParams,
 
 
 // fetchFromPlace: lStreamSampleCt (the start of the fetch) is constant
-t_ull StreamDataSocket::fetchFromPlace(float *fData, OSSSpecificParams osParams, t_ull lStartCt) {
+t_ull StreamDataSocket::fetchFromPlace(float *fData, LSSSpecificParams osParams, t_ull lStartCt) {
 	t_ull lLatestCt = getStreamSampleCt(IMEC, osParams);
 
 	// Limit the fetch amount to the max size
@@ -203,7 +203,7 @@ t_ull StreamDataSocket::initNidqStream() {
 }
 
 // fetch the NIDQ data and extract stimulus event time and label (if they exist)
-t_ull StreamDataSocket::fetchEventInfo(int &eventLabel, t_ull lStartCt, OSSSpecificParams osParams) {
+t_ull StreamDataSocket::fetchEventInfo(int &eventLabel, t_ull lStartCt, LSSSpecificParams osParams) {
 	// Compute how many samples needed to get to present time
 	//lToGet is always zero
 	
@@ -318,7 +318,7 @@ bool StreamDataSocket::stopRun() {
 }
 
 
-void StreamDataSocket::waitUntil(t_ull lWaitUntilCt, OSSSpecificParams osParams) {
+void StreamDataSocket::waitUntil(t_ull lWaitUntilCt, LSSSpecificParams osParams) {
 
 	t_ull lLatestCt = getStreamSampleCt(IMEC, osParams);
 	if (lLatestCt < lWaitUntilCt) {

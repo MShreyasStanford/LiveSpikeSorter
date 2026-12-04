@@ -63,15 +63,15 @@ private:
 	int closestCluster(const float x, const float y);
 
 	// Drift retrain
-	void handleRetrainRequest(const OSSSpecificParams& osParams);
+	void handleRetrainRequest(const LSSSpecificParams& osParams);
 	// ---------------------------------------------------------------
 	SorterParameters getSorterParams();
 	void writeSpikesToFile(std::vector<long> spikeTimes, std::vector<long> spikeTemplates, std::vector<float> spikeAmplitudes);
 	void saveSpikes(long lNInds, long lStreamSampleCtOffset, long lEndValid, std::vector<long>& Times, std::vector<long>& Templates, std::vector<float>& Amplitudes, std::vector<float>& MatchScores);
 
 	// Debug
-	std::string ossOutputDir;
-	std::string ossInputDir;   // oss_input/ path
+	std::string lssOutputDir;
+	std::string lssInputDir;   // lss_input/ path
 	std::ofstream spikesFileOut;
 	long recordingOffset;
 

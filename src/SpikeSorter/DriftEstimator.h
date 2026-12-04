@@ -51,8 +51,8 @@ public:
 	DriftEstimator(const DriftEstimator&) = delete;
 	DriftEstimator& operator=(const DriftEstimator&) = delete;
 
-	// Load the universal-template detector and reference from oss_input/
-	bool load(const std::string& ossInputDir, long C, long maxBatchSamples,
+	// Load the universal-template detector and reference from lss_input/
+	bool load(const std::string& lssInputDir, long C, long maxBatchSamples,
 	          int deviceIndex, float sampleRate,
 	          const float* d_xc, const float* d_yc,
 	          float* d_matA, float* d_matB, const DriftParams& params);
@@ -70,7 +70,7 @@ private:
 	void  processWindow(std::vector<float> depths, std::vector<float> amps,
 	                    long windowEndCt, long scanned, long span, long batches);
 	void  resolveMatrixOrientation();
-	bool  loadScalars(const std::string& ossInputDir);
+	bool  loadScalars(const std::string& lssInputDir);
 	void  closeWindow(long endCt);
 
 	bool  m_enabled = false;

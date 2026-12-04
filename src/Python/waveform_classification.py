@@ -19,7 +19,7 @@ The RS/FS boundary defaults to 200 us, matching AnalysisGUI/analysis_WaveformCla
 (threshold_us=200). Override with --boundary-us if your prior analysis differs.
 
 Usage:
-    py -3.10 waveform_classification.py <oss_input_dir> [--templates templates.npy]
+    py -3.10 waveform_classification.py <lss_input_dir> [--templates templates.npy]
              [--boundary-us 400] [--fs 30000] [--out rs_fs_labels.csv]
 """
 import argparse
@@ -58,17 +58,17 @@ def classify(templates, fs_hz, boundary_us):
 
 def main():
     ap = argparse.ArgumentParser(description="Label final clusters RS/FS/NONE for LSS closed loop.")
-    ap.add_argument("oss_input", help="oss_input/ directory (holds templates.npy)")
+    ap.add_argument("lss_input", help="lss_input/ directory (holds templates.npy)")
     ap.add_argument("--templates", default="templates.npy",
-                    help="templates file name inside oss_input (final-cluster space)")
+                    help="templates file name inside lss_input (final-cluster space)")
     ap.add_argument("--boundary-us", type=float, default=200.0,
                     help="trough->peak width boundary FS/RS in us (default 200, matching AnalysisGUI)")
     ap.add_argument("--fs", type=float, default=30000.0, help="sampling rate Hz (default 30000)")
     ap.add_argument("--out", default=None,
-                    help="output CSV (default <oss_input>/rs_fs_labels.csv)")
+                    help="output CSV (default <lss_input>/rs_fs_labels.csv)")
     args = ap.parse_args()
 
-    base = Path(args.oss_input)
+    base = Path(args.lss_input)
     templates = np.load(base / args.templates)
     labels, widths = classify(templates, args.fs, args.boundary_us)
 

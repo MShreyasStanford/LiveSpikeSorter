@@ -6,7 +6,7 @@ the TRAINING recording, for the LSS closed-loop SDM trigger.
 Produces closedloop_stats.txt (plain key/value, trivially parsed by
 ClosedLoopSdmProcessor in C++). The test run loads it via --sdm_stats.
 
-Spike source (default): Kilosort's OWN training sort, already in oss_input/ after
+Spike source (default): Kilosort's OWN training sort, already in lss_input/ after
 Kilosort runs -- spike_times.npy + spike_templates.npy, in the same final-cluster
 index space LSS emits live and rs_fs_labels.csv uses. No need to re-stream the
 training data through LSS. (--spikes overrides this with an LSS spikeOutput.txt, which
@@ -34,7 +34,7 @@ where n_P is the number of labelled neurons in P:
 Both are written; the processor's --sdm_mode picks which to use.
 
 Usage
-  py -3.10 closedloop_baseline.py <oss_input_dir> [--spikes spikeOutput.txt]
+  py -3.10 closedloop_baseline.py <lss_input_dir> [--spikes spikeOutput.txt]
        [--labels rs_fs_labels.csv] [--bin-ms 100]
        [--trial-events nidq_trial_events.csv] [--epoch-s 1.5]
        [--fs 30000] [--out closedloop_stats.txt]
@@ -60,12 +60,12 @@ def load_labels(path):
     return fs, rs
 
 
-def load_ks_spikes(oss_dir):
+def load_ks_spikes(lss_dir):
     """Kilosort training sort: (samples, templates) from spike_times.npy +
-    spike_templates.npy in oss_input/. Both are final-cluster space, matching
+    spike_templates.npy in lss_input/. Both are final-cluster space, matching
     what LSS emits live and what rs_fs_labels.csv is keyed on."""
-    st = np.load(Path(oss_dir) / "spike_times.npy").astype(np.int64).ravel()
-    sc = np.load(Path(oss_dir) / "spike_templates.npy").astype(np.int64).ravel()
+    st = np.load(Path(lss_dir) / "spike_times.npy").astype(np.int64).ravel()
+    sc = np.load(Path(lss_dir) / "spike_templates.npy").astype(np.int64).ravel()
     n = min(st.size, sc.size)
     return st[:n], sc[:n]
 
@@ -147,9 +147,9 @@ def pop_stats(samples, templates, pop_ids, bin_samples, n_bins, bin0):
 
 def main():
     ap = argparse.ArgumentParser(description="Build FS/RS closed-loop baseline stats from training data.")
-    ap.add_argument("oss_input", help="oss_input dir (spike_times.npy, spike_templates.npy, rs_fs_labels.csv)")
+    ap.add_argument("lss_input", help="lss_input dir (spike_times.npy, spike_templates.npy, rs_fs_labels.csv)")
     ap.add_argument("--spikes", default=None,
-                    help="optional LSS spikeOutput.txt; default is Kilosort's spike_times/spike_templates in oss_input")
+                    help="optional LSS spikeOutput.txt; default is Kilosort's spike_times/spike_templates in lss_input")
     ap.add_argument("--labels", default="rs_fs_labels.csv")
     ap.add_argument("--bin-ms", type=float, default=100.0)
     ap.add_argument("--trial-events", default=None,
@@ -160,7 +160,7 @@ def main():
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
-    base = Path(args.oss_input)
+    base = Path(args.lss_input)
     fs_ids, rs_ids = load_labels(base / args.labels)
     if args.spikes:
         samples, templates = load_spikes(base / args.spikes)   # LSS detector-matched

@@ -19,16 +19,16 @@ BASE_PATH = Path(DRIVE_PATH, "SGL_DATA", "05_31")
 BIN_DIR = Path(BASE_PATH, "imec_raw")
 KS_OUTPUT_DIR = Path(BIN_DIR, "kilosort4")
 DECODER_INPUT_DIR = Path(BASE_PATH, "decoder_input")
-CROPPED_OUTPUT_DIR = Path(BASE_PATH, "oss_training")
-CROPPED_OUTPUT_DIR_1 = Path(BASE_PATH, "oss_training_1")
-CROPPED_OUTPUT_DIR_2 = Path(BASE_PATH, "oss_training_2")
+CROPPED_OUTPUT_DIR = Path(BASE_PATH, "lss_training")
+CROPPED_OUTPUT_DIR_1 = Path(BASE_PATH, "lss_training_1")
+CROPPED_OUTPUT_DIR_2 = Path(BASE_PATH, "lss_training_2")
 
 BIN_FILE = "240531_g0_t0.imec0.ap.bin"
 BIN_META_FILE = "240531_g0_t0.imec0.ap.meta"
 CHANNEL_MAP_FILE = "neuropixels_NHP_channel_map_dev_staggered_v1.mat"
 CPP_MAIN_FILE = Path(r"C:\Users\Spike Sorter\source\repos\OnlineSpikes_v2\x64\RELEASE", "OnlineSpikes.exe")
 SPIKES_OUTPUT_FILE = Path(BASE_PATH, "sorter_output", "spikeOutputCudaSmallNumChannels.txt")
-OSS_TRAINING_PATH = Path("C:/SGL_DATA/05_31/oss_training_std/")
+LSS_TRAINING_PATH = Path("C:/SGL_DATA/05_31/lss_training_std/")
 
 WINDOW_SIZE = 10 # multiple of # samples in template
 SAMPLING_RATE_MS = 30

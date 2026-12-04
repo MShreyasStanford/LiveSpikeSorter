@@ -90,7 +90,7 @@ class OutputGuiTab {
 
 public:
 	//constructor and destructor
-	OutputGuiTab(std::string tabName, std::string ossInputDir = "", float retrainThresholdUm = 0.0f);
+	OutputGuiTab(std::string tabName, std::string lssInputDir = "", float retrainThresholdUm = 0.0f);
 	~OutputGuiTab();
 
 	//functions
@@ -183,7 +183,7 @@ private:
 	long m_lastDriftUpdateCt = -1;
 
 	// Offline Kilosort drift for the training recording, overlaid on the live trace
-	std::string         m_sOssInputDir;
+	std::string         m_sLssInputDir;
 	std::vector<float>  m_vfKsDrift;
 	std::vector<float>  m_vfKsDriftTimeSec;
 	bool                m_bDriftRefLoaded = false;

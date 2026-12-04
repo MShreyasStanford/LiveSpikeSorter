@@ -17,9 +17,9 @@ BASE_PATH = Path(DRIVE_PATH, "SGL_DATA", "05_31")
 BIN_DIR = Path(BASE_PATH, "imec_raw")
 KS_OUTPUT_DIR = Path(BIN_DIR, "kilosort4_output_test")
 DECODER_INPUT_DIR = Path(BASE_PATH, "decoder_input")
-CROPPED_OUTPUT_DIR = Path(BASE_PATH, "oss_training")
-CROPPED_OUTPUT_DIR_1 = Path(BASE_PATH, "oss_training_1")
-CROPPED_OUTPUT_DIR_2 = Path(BASE_PATH, "oss_training_2")
+CROPPED_OUTPUT_DIR = Path(BASE_PATH, "lss_training")
+CROPPED_OUTPUT_DIR_1 = Path(BASE_PATH, "lss_training_1")
+CROPPED_OUTPUT_DIR_2 = Path(BASE_PATH, "lss_training_2")
 
 BIN_FILE = "240531_g0_t0.imec0.ap.bin"
 BIN_META_FILE = "240531_g0_t0.imec0.ap.meta"
@@ -344,9 +344,9 @@ def covariance_distance_from_identity(matrix):
 np.random.seed(420)
 
 # Construct the matrix A using the templates
-OSS_TRAINING_PATH = Path("C:/SGL_DATA/05_31/oss_training_1/")
-templates = np.load(OSS_TRAINING_PATH / "templates.npy")
-whitening = np.load(OSS_TRAINING_PATH / "whiteningMat.npy")
+LSS_TRAINING_PATH = Path("C:/SGL_DATA/05_31/lss_training_1/")
+templates = np.load(LSS_TRAINING_PATH / "templates.npy")
+whitening = np.load(LSS_TRAINING_PATH / "whiteningMat.npy")
 print(whitening.shape)
 T = templates.shape[0]
 M = templates.shape[1]

@@ -1,6 +1,6 @@
 function cropSpikeSorterInput(chanMapFile, pathToBinFile, binFile, minFR, fs, k, windowLength, binLength, NChanTot, start, nMinutes, createTestData)
 % Make folder for spike sorter
-dirName = append('oss', num2str(k));
+dirName = append('lss', num2str(k));
 dir=fullfile(pathToBinFile, dirName);
 inputDir=fullfile(pathToBinFile, fullfile(dirName, 'input'));
 outputDir=fullfile(pathToBinFile, fullfile(dirName, 'output'));

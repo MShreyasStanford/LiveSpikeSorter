@@ -137,20 +137,20 @@ def run(base_dir, training_start, training_end, eventfile_names):
     ks_spike_templates = np.load(ks_dir / "spike_templates.npy")
     ks_spike_amplitudes = np.load(ks_dir / "amplitudes.npy")
 
-    # Load OSS spikes.
-    oss_dir = base_dir / "python_oss_output"
-    oss_spike_times = []
-    oss_spike_templates = []
-    oss_spike_amplitudes = []
-    with open(oss_dir / 'spikeOutput_assign_pca60.txt', 'r') as f:
+    # Load LSS spikes.
+    lss_dir = base_dir / "python_lss_output"
+    lss_spike_times = []
+    lss_spike_templates = []
+    lss_spike_amplitudes = []
+    with open(lss_dir / 'spikeOutput_assign_pca60.txt', 'r') as f:
         for line in f:
             tokens = line.split(',')
-            oss_spike_times.append(int(tokens[0]))
-            oss_spike_templates.append(int(tokens[1]))
-            oss_spike_amplitudes.append(float(tokens[2]))
-    oss_spike_times = np.array(oss_spike_times)
-    oss_spike_templates = np.array(oss_spike_templates)
-    oss_spike_amplitudes = np.array(oss_spike_amplitudes)
+            lss_spike_times.append(int(tokens[0]))
+            lss_spike_templates.append(int(tokens[1]))
+            lss_spike_amplitudes.append(float(tokens[2]))
+    lss_spike_times = np.array(lss_spike_times)
+    lss_spike_templates = np.array(lss_spike_templates)
+    lss_spike_amplitudes = np.array(lss_spike_amplitudes)
 
     # Helper function to load event data from a file.
     def load_event_data(event_file_path):
@@ -165,25 +165,25 @@ def run(base_dir, training_start, training_end, eventfile_names):
 
     # (Assuming LOO_accuracy is defined elsewhere in this module)
     loo_ks_avg = []
-    loo_oss_avg = []
+    loo_lss_avg = []
     lookahead_starts = np.arange(-600, 1401, 10)
     for la in tqdm.tqdm(np.array(lookahead_starts), ascii=True):
         ks_acc_list = []
-        oss_acc_list = []
+        lss_acc_list = []
         for event_file in eventfile_paths:
             event_times, event_labels = load_event_data(event_file)
             acc_ks = LOO_accuracy(ks_spike_times, ks_spike_templates, ks_spike_amplitudes,
                                   event_times, event_labels, training_start, training_end, la)
-            acc_oss = LOO_accuracy(oss_spike_times, oss_spike_templates, oss_spike_amplitudes,
+            acc_lss = LOO_accuracy(lss_spike_times, lss_spike_templates, lss_spike_amplitudes,
                                    event_times, event_labels, training_start, training_end, la)
             ks_acc_list.append(acc_ks)
-            oss_acc_list.append(acc_oss)
+            lss_acc_list.append(acc_lss)
         loo_ks_avg.append(np.mean(ks_acc_list))
-        loo_oss_avg.append(np.mean(oss_acc_list))
+        loo_lss_avg.append(np.mean(lss_acc_list))
 
     plt.figure(figsize=(10, 6))
     plt.plot(lookahead_starts, loo_ks_avg, label='Kilosort', marker='o')
-    plt.plot(lookahead_starts, loo_oss_avg, label='OSS', marker='s')
+    plt.plot(lookahead_starts, loo_lss_avg, label='LSS', marker='s')
     plt.xlabel("Lookahead Start (ms)")
     plt.ylabel("LOO Accuracy (%)")
     plt.title("Averaged LOO Accuracy vs. Lookahead Start Time")

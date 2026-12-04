@@ -82,7 +82,7 @@ def compute_psth_data_gpu(spikes, events):
 
         psth_data[template] = {
             'standard_x': standard_x.tolist(),
-            'oss_y': aggregated_counts.tolist()
+            'lss_y': aggregated_counts.tolist()
         }
 
     return psth_data
@@ -213,10 +213,10 @@ def run(directory,
     # compute correlations + normalized curves
     corr_data = {}
     for tmpl in sorted(set(psth1) | set(psth2)):
-        d1 = psth1.get(tmpl, {'standard_x': [], 'oss_y': []})
-        d2 = psth2.get(tmpl, {'standard_x': [], 'oss_y': []})
-        x1, y1 = d1['standard_x'], d1['oss_y']
-        x2, y2 = d2['standard_x'], d2['oss_y']
+        d1 = psth1.get(tmpl, {'standard_x': [], 'lss_y': []})
+        d2 = psth2.get(tmpl, {'standard_x': [], 'lss_y': []})
+        x1, y1 = d1['standard_x'], d1['lss_y']
+        x2, y2 = d2['standard_x'], d2['lss_y']
         if x1 != x2 or not x1:
             continue
 
@@ -286,7 +286,7 @@ def run(directory,
     for spine in ['right','top']:
         ax.spines[spine].set_visible(False)
 
-    ax.set_xlabel("Pearson correlation between OSS PSTH and KS PSTH", fontproperties=font_prop)
+    ax.set_xlabel("Pearson correlation between LSS PSTH and KS PSTH", fontproperties=font_prop)
     ax.set_ylabel("Number of templates",                         fontproperties=font_prop)
     ax.set_title(f"Templates ≥ 2.5 Hz (n={len(correlations)}) for Closest Cluster (PCA space)",    fontproperties=font_prop)
     print(np.array(correlations).mean())
@@ -314,7 +314,7 @@ def run(directory,
     # 3×3 grid
     fig, axes = plt.subplots(3, 3, figsize=(12, 12), sharex=True, sharey=True)
     for ax, (tmpl, data) in zip(axes.flat, top9):
-        ax.plot(data['x'], data['y1'], label='OSS', alpha=0.7)
+        ax.plot(data['x'], data['y1'], label='LSS', alpha=0.7)
         ax.plot(data['x'], data['y2'], label='KS',  alpha=0.7)
         ax.set_xlabel("Time (ms)",             fontproperties=font_prop)
         ax.set_ylabel("Normalized spike count", fontproperties=font_prop)
@@ -342,7 +342,7 @@ def run(directory,
 
     fig, axes = plt.subplots(3, 3, figsize=(12, 12), sharex=True, sharey=True)
     for ax, (tmpl, data) in zip(axes.flat, bottom9):
-        ax.plot(data['x'], data['y1'], label='OSS', alpha=0.7)
+        ax.plot(data['x'], data['y1'], label='LSS', alpha=0.7)
         ax.plot(data['x'], data['y2'], label='KS',  alpha=0.7)
         ax.set_xlabel("Time (ms)",             fontproperties=font_prop)
         ax.set_ylabel("Normalized spike count", fontproperties=font_prop)

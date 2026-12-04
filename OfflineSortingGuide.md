@@ -45,7 +45,7 @@ conda env create -f environment.yml
 
 ### B1. Prepare a session folder
 
-Create one folder per session. This is your `BASE_PATH`. Conventionally: `C:\Users\<you>\OSSExperiments\MM_DD_YY`
+Create one folder per session. This is your `BASE_PATH`. Conventionally: `C:\Users\<you>\LSSExperiments\MM_DD_YY`
 
 ```
 BASE_PATH\                  
@@ -53,8 +53,8 @@ BASE_PATH\
 │   └── <run>_g0_imec0\
 │       ├── <run>_g0_t0.imec0.ap.bin
 │       └── <run>_g0_t0.imec0.ap.meta
-├── oss_training\           Kilosort output             (created by Kilosort)
-├── oss_input\              templates the sorter loads  (created by the launcher)
+├── lss_training\           Kilosort output             (created by Kilosort)
+├── lss_input\              templates the sorter loads  (created by the launcher)
 ├── cuda_output\            sorted spikes               (created by the launcher)
 └── decoder_input\          decoder folder              (created by the launcher)
 ```
@@ -89,10 +89,10 @@ For this first run, change only these fields and leave the rest as default:
 | Recording binary file | Your `.ap.bin` |
 | Recording metadata file | The matching `.ap.meta` |
 | Channel map file | Your probe's channel map |
-| Kilosort Output Directory | `<BASE_PATH>\oss_training` |
+| Kilosort Output Directory | `<BASE_PATH>\lss_training` |
 | BASE_PATH | Your session folder |
 
-Press **Finish**. Kilosort4 runs first, for about the duration of the recording. The launcher then builds `oss_input\` and starts live sorting. From here on out when relaunching you can untick **Rerun Kilosort4** as the launcher will reuse `BASE_PATH\oss_input\`.
+Press **Finish**. Kilosort4 runs first, for about the duration of the recording. The launcher then builds `lss_input\` and starts live sorting. From here on out when relaunching you can untick **Rerun Kilosort4** as the launcher will reuse `BASE_PATH\lss_input\`.
 
 
 ## Part C: Launcher configuration
@@ -121,8 +121,8 @@ Each sorter has its own tab.
 | Field | What to enter |
 | :--- | :--- |
 | Probe (imecN) | The probe number **in the current SpikeGLX run**. A file named `imec1` replayed as the only probe is usually `0`;  |
-| Rerun Kilosort4 | To create templates. Untick to reuse `oss_input\`. |
-| Kilosort Output Directory | Normally `<BASE_PATH>\oss_training`.
+| Rerun Kilosort4 | To create templates. Untick to reuse `lss_input\`. |
+| Kilosort Output Directory | Normally `<BASE_PATH>\lss_training`.
 | BASE_PATH | Session folder |
 
 ### C3. Kilosort settings

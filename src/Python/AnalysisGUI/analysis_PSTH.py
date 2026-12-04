@@ -146,7 +146,7 @@ def compute_psth_data_gpu(spikes, events):
 
         psth_data[template] = {
             'standard_x': standard_x.tolist(), 
-            'oss_y': aggregated_counts.tolist()
+            'lss_y': aggregated_counts.tolist()
         }
 
     return psth_data
@@ -199,17 +199,17 @@ def run(directory, file, eventfile, k, mode):
         standard_x = None
         # Plot the lines for the single-neuron PSTHs
         for template in range(1, T + 1):
-            oss_y = psth_data[template]['oss_y']
+            lss_y = psth_data[template]['lss_y']
             curr_x = psth_data[template]['standard_x']
 
             if standard_x is None:
                 standard_x = curr_x.copy()
 
-            # Plot OSS data
-            if not oss_y:
-                oss_y = [0] * len(standard_x)
+            # Plot LSS data
+            if not lss_y:
+                lss_y = [0] * len(standard_x)
 
-            ax.plot(standard_x, oss_y, label=f"Template {template}", alpha=0.7)
+            ax.plot(standard_x, lss_y, label=f"Template {template}", alpha=0.7)
 
         # Adjust the main plot area to make room for TextBox on the right
         plt.subplots_adjust(right=0.8)
@@ -217,30 +217,30 @@ def run(directory, file, eventfile, k, mode):
         plt.savefig(f"{directory / 'single_neuron_psths.png'}")
         plt.clf()
     elif mode == "One PSTH with 1 Line":
-        all_oss = []
+        all_lss = []
         standard_x = None
         for template in range(1, T + 1):
-            oss_y = psth_data[template]['oss_y']
+            lss_y = psth_data[template]['lss_y']
             curr_x = psth_data[template]['standard_x']
             if standard_x is None:
                 standard_x = curr_x.copy()
-            if not oss_y:
-                oss_y = [0] * len(standard_x)
+            if not lss_y:
+                lss_y = [0] * len(standard_x)
 
-            all_oss.append(oss_y)
+            all_lss.append(lss_y)
 
-        avg_oss = np.mean(all_oss, axis=0)
+        avg_lss = np.mean(all_lss, axis=0)
 
-        if np.max(avg_oss) != 0:
-            avg_oss = avg_oss / np.max(avg_oss)
+        if np.max(avg_lss) != 0:
+            avg_lss = avg_lss / np.max(avg_lss)
 
-        plt.plot(standard_x, avg_oss, alpha=0.9)
+        plt.plot(standard_x, avg_lss, alpha=0.9)
         plt.savefig(f"{directory / 'avg_psth.png'}")
         plt.clf()
     elif mode == "One PSTH per Neuron":
-        all_oss = []
+        all_lss = []
         for template in range(1, T + 1):
-            oss_y = psth_data[template]['oss_y']
-            if not oss_y:
-                oss_y = [0] * len(standard_x)
-            all_oss.append(oss_y)
+            lss_y = psth_data[template]['lss_y']
+            if not lss_y:
+                lss_y = [0] * len(standard_x)
+            all_lss.append(lss_y)

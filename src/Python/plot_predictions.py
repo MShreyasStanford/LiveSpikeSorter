@@ -40,14 +40,14 @@ def evaluate_event(predictions, event, window_start_offset=150*30, window_end_of
     ratio = good / predictions_cropped.shape[0]
     return float(ratio)
 
-def percent_mismatch(oss_predictions, ks_predictions, bin_width=100*30):
+def percent_mismatch(lss_predictions, ks_predictions, bin_width=100*30):
     """
     Computes the fraction of bins (of width `bin_width`) where the majority vote between the two
     prediction sets differs. The predictions are assumed to be CuPy arrays.
     """
     # Determine overlapping time range (transfer scalar values to CPU)
-    start_time = float(cp.maximum(cp.min(ks_predictions[:, 0]), cp.min(oss_predictions[:, 0])).item())
-    end_time   = float(cp.minimum(cp.max(ks_predictions[:, 0]), cp.max(oss_predictions[:, 0])).item())
+    start_time = float(cp.maximum(cp.min(ks_predictions[:, 0]), cp.min(lss_predictions[:, 0])).item())
+    end_time   = float(cp.minimum(cp.max(ks_predictions[:, 0]), cp.max(lss_predictions[:, 0])).item())
 
     # Create bins from start_time to end_time in steps of bin_width/2
     bins = list(range(int(start_time), int(end_time), bin_width // 2))
@@ -59,20 +59,20 @@ def percent_mismatch(oss_predictions, ks_predictions, bin_width=100*30):
         bin_end = bin_start + bin_width
         # Get the predictions in the current bin for each sorter using CuPy
         ks_mask = (ks_predictions[:, 0] >= bin_start) & (ks_predictions[:, 0] < bin_end)
-        oss_mask = (oss_predictions[:, 0] >= bin_start) & (oss_predictions[:, 0] < bin_end)
+        lss_mask = (lss_predictions[:, 0] >= bin_start) & (lss_predictions[:, 0] < bin_end)
         ks_bin_labels = ks_predictions[ks_mask][:, 1]
-        oss_bin_labels = oss_predictions[oss_mask][:, 1]
+        lss_bin_labels = lss_predictions[lss_mask][:, 1]
 
         # Only evaluate this bin if both sorters have at least one prediction
-        if ks_bin_labels.size == 0 or oss_bin_labels.size == 0:
+        if ks_bin_labels.size == 0 or lss_bin_labels.size == 0:
             continue
 
         # Compute majority vote (1 if more than half are 1, else 0)
         ks_majority = 1 if int(cp.sum(ks_bin_labels).item()) > ks_bin_labels.size / 2 else 0
-        oss_majority = 1 if int(cp.sum(oss_bin_labels).item()) > oss_bin_labels.size / 2 else 0
+        lss_majority = 1 if int(cp.sum(lss_bin_labels).item()) > lss_bin_labels.size / 2 else 0
         valid_bins += 1
 
-        if ks_majority != oss_majority:
+        if ks_majority != lss_majority:
             mismatch_count += 1
 
     if valid_bins > 0:
@@ -133,7 +133,7 @@ def plot_shifted_accuracy(predictions, events, start=-300, end=300, inc=10, p=0.
     plt.ylabel("Accuracy")
     plt.show()
 
-def shifted_percent_mismatches(oss_predictions, ks_predictions, start=-300, end=300, inc=10, p=0.5):
+def shifted_percent_mismatches(lss_predictions, ks_predictions, start=-300, end=300, inc=10, p=0.5):
     """
     Evaluates and plots the percentage of mismatches between two prediction sets as a function of time shift.
     """
@@ -143,9 +143,9 @@ def shifted_percent_mismatches(oss_predictions, ks_predictions, start=-300, end=
     print("-----------------------------------")
     for shift in range(start, end, inc):
         shifts.append(shift)
-        oss_predictions_shifted = shifted(oss_predictions, shift * 30)
+        lss_predictions_shifted = shifted(lss_predictions, shift * 30)
         ks_predictions_shifted  = shifted(ks_predictions, shift * 30)
-        mismatch = percent_mismatch(oss_predictions_shifted, ks_predictions_shifted)
+        mismatch = percent_mismatch(lss_predictions_shifted, ks_predictions_shifted)
         mismatches.append(mismatch)
         print(f"{str(shift).ljust(4)}          |  {mismatch}")
 
@@ -158,24 +158,24 @@ def shifted_percent_mismatches(oss_predictions, ks_predictions, start=-300, end=
 def events_in_range(events, start, end):
     return len([event for event in events if start <= event[0] <= end])
 
-def analyze(oss_predictions, ks_predictions, events, 
+def analyze(lss_predictions, ks_predictions, events, 
             report=False, report_path=None, report_title=None,
             train_start=0, train_end=26984448, 
             test_start=26984448, test_end=83984384):
-    # For reference, plot all predictions (ks as 'x', oss as 'o') with event time markers
+    # For reference, plot all predictions (ks as 'x', lss as 'o') with event time markers
     ks_times = cp.asnumpy(ks_predictions[:, 0])
     ks_labels = cp.asnumpy(ks_predictions[:, 1])
-    oss_times = cp.asnumpy(oss_predictions[:, 0])
-    oss_labels = cp.asnumpy(oss_predictions[:, 1])
+    lss_times = cp.asnumpy(lss_predictions[:, 0])
+    lss_labels = cp.asnumpy(lss_predictions[:, 1])
 
     num_train = events_in_range(events, train_start, train_end)
     num_test  = events_in_range(events, test_start, test_end)
-    oss_acc   = decoder_accuracy(oss_predictions, events, p=0.5)
+    lss_acc   = decoder_accuracy(lss_predictions, events, p=0.5)
     ks_acc    = decoder_accuracy(ks_predictions, events, p=0.5)
-    mismatch  = percent_mismatch(oss_predictions, ks_predictions)
+    mismatch  = percent_mismatch(lss_predictions, ks_predictions)
     print(f"Number of events in training set: {num_train}")
     print(f"Number of events in testing set: {num_test}")
-    print(f"LSS decoder accuracy: {oss_acc}")
+    print(f"LSS decoder accuracy: {lss_acc}")
     print(f"KS decoder accuracy: {ks_acc}")
     print(f"Percentage mismatch = {mismatch}")
 
@@ -184,29 +184,29 @@ def analyze(oss_predictions, ks_predictions, events,
             file.write(report_title + '\n')
             file.write(f"Number of events in training set: {num_train}\n")
             file.write(f"Number of events in testing set: {num_test}\n")
-            file.write(f"OSS decoder accuracy: {oss_acc}\n")
+            file.write(f"LSS decoder accuracy: {lss_acc}\n")
             file.write(f"KS decoder accuracy: {ks_acc}\n")
             file.write(f"Percentage mismatch = {mismatch}\n")
 
     for event in randomly(events):
         event_time = event[0]
 
-        if event_time < cp.asnumpy(cp.min(ks_predictions[:, 0])) or event_time < cp.asnumpy(cp.min(oss_predictions[:, 0])):
+        if event_time < cp.asnumpy(cp.min(ks_predictions[:, 0])) or event_time < cp.asnumpy(cp.min(lss_predictions[:, 0])):
             continue
 
         ks_mask = (ks_predictions[:, 0] >= event_time - 6000) & (ks_predictions[:, 0] <= event_time + 9000)
-        oss_mask = (oss_predictions[:, 0] >= event_time - 6000) & (oss_predictions[:, 0] <= event_time + 9000)
+        lss_mask = (lss_predictions[:, 0] >= event_time - 6000) & (lss_predictions[:, 0] <= event_time + 9000)
         ks_cropped = cp.asnumpy(ks_predictions[ks_mask])
-        oss_cropped = cp.asnumpy(oss_predictions[oss_mask])
+        lss_cropped = cp.asnumpy(lss_predictions[lss_mask])
 
-        if ks_cropped.size == 0 and oss_cropped.size == 0:
+        if ks_cropped.size == 0 and lss_cropped.size == 0:
             continue
 
         plt.figure(figsize=(10, 4))
         if ks_cropped.size > 0:
             plt.scatter((ks_cropped[:, 0] - event_time) / 30 - 100, ks_cropped[:, 1] - 0.05, marker='x', color='blue', label='ks_predictions')
-        if oss_cropped.size > 0:
-            plt.scatter((oss_cropped[:, 0] - event_time) / 30 - 100, oss_cropped[:, 1], marker='o', color='red', label='oss_predictions')
+        if lss_cropped.size > 0:
+            plt.scatter((lss_cropped[:, 0] - event_time) / 30 - 100, lss_cropped[:, 1], marker='o', color='red', label='lss_predictions')
         plt.vlines(0, 0, 1, colors='gray', linestyles='dashed')
         plt.vlines(100, 0, 1, colors='gray', linestyles='dashed')
         plt.hlines(event[1], 0, 100, colors='green', linestyles='solid')
@@ -220,14 +220,14 @@ directory = Path("C:/", "SGL_DATA", "joplin_20240222", "decoder_input")
 # Define the files you want to analyze
 event_filenames = ["eventfile_15.txt"]
 ks_filenames    = ["ks_predictions.txt"]
-oss_filenames   = ["oss_predictions.txt"]
-assert(len(event_filenames) == len(ks_filenames) and len(ks_filenames) == len(oss_filenames))
+lss_filenames   = ["lss_predictions.txt"]
+assert(len(event_filenames) == len(ks_filenames) and len(ks_filenames) == len(lss_filenames))
 
 # Load events and predictions
 print(f"Loading events from {directory / 'eventfile.txt'}")
 print(f"Analyzing {len(event_filenames)} eventfiles.")
 
-for event_filename, ks_filename, oss_filename in zip(event_filenames, ks_filenames, oss_filenames):
+for event_filename, ks_filename, lss_filename in zip(event_filenames, ks_filenames, lss_filenames):
     with open(directory / event_filename, 'r') as f:
         events = [(int(line.split(' ')[0]), int(line.split(' ')[1])) for line in f]
 
@@ -235,10 +235,10 @@ for event_filename, ks_filename, oss_filename in zip(event_filenames, ks_filenam
     print(f"Loading ks_predictions from {directory / ks_filename}")
     ks_predictions = load_predictions(directory / ks_filename)
 
-    print(f"Loading oss_predictions from {directory / oss_filename}")
-    oss_predictions = load_predictions(directory / oss_filename)
+    print(f"Loading lss_predictions from {directory / lss_filename}")
+    lss_predictions = load_predictions(directory / lss_filename)
 
-    analyze(oss_predictions, ks_predictions, events,
+    analyze(lss_predictions, ks_predictions, events,
             report=True,
             report_path=directory / "report.txt",
             report_title=event_filename)

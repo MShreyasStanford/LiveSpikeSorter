@@ -183,9 +183,9 @@ def test_decoder(trained_params, spike_times, spike_templates, spike_amplitudes,
 # Define directories.
 base_dir       = Path('C:/', 'SGL_DATA', '01_27_p1_templategeneration_g0')
 decoder_dir    = base_dir / "decoder_input"
-ks_train_dir   = base_dir / "kilosort4_train"   # For OSS decoder training.
+ks_train_dir   = base_dir / "kilosort4_train"   # For LSS decoder training.
 ks_dir         = base_dir / "kilosort4_test"          # For KS decoder training & testing.
-oss_test_dir   = base_dir / "cuda_output"          # For OSS decoder testing.
+lss_test_dir   = base_dir / "cuda_output"          # For LSS decoder testing.
 
 # List eventfiles (used for both training event aggregation and testing).
 eventfile_names = ["eventfile.txt"]
@@ -199,7 +199,7 @@ test_end       = 17806296
 
 if Path(f"{base_dir / 'ks_heatmap'}.npy").exists():
     ks_results = np.load(f"{base_dir / 'ks_heatmap'}.npy")
-    oss_results = np.load(f"{base_dir / 'oss_heatmap'}.npy")
+    lss_results = np.load(f"{base_dir / 'lss_heatmap'}.npy")
     train_la_values = np.arange(0, 201, 10)  # 0, 10, ..., 200 ms
     test_la_values  = np.arange(-600, 1401, 10)  # -600, -590, ..., 1400 ms
 else:
@@ -231,7 +231,7 @@ else:
     ks_spike_templates   = np.load(ks_dir / "spike_templates.npy")
     ks_spike_amplitudes  = np.load(ks_dir / "amplitudes.npy")
 
-    # For OSS decoder: train on spikes from kilosort4_train.
+    # For LSS decoder: train on spikes from kilosort4_train.
     print(f"Loading LSS training spikes from {ks_train_dir}")
     ks_train_spike_times      = np.load(ks_train_dir / "spike_times.npy")
     ks_train_spike_templates  = np.load(ks_train_dir / "spike_templates.npy")
@@ -246,7 +246,7 @@ else:
 
     # Initialize 2D result matrices.
     ks_results  = np.zeros((n_train, n_test))
-    oss_results = np.zeros((n_train, n_test))
+    lss_results = np.zeros((n_train, n_test))
 
     # Loop over training lookahead values.
     for i, train_la in enumerate(train_la_values):
@@ -259,7 +259,7 @@ else:
                                            train_lookahead=train_la)
 
         print("Training LSS decoder (using kilosort4_train spikes)...")
-        trained_OSS_decoder = train_decoder(ks_train_spike_times, ks_train_spike_templates, ks_train_spike_amplitudes,
+        trained_LSS_decoder = train_decoder(ks_train_spike_times, ks_train_spike_templates, ks_train_spike_amplitudes,
                                             all_train_event_times, all_train_event_labels,
                                             training_start, training_end,
                                             train_lookahead=train_la)
@@ -271,25 +271,25 @@ else:
         ks_test_spike_templates   = np.load(ks_dir / "spike_templates.npy")
         ks_test_spike_amplitudes  = np.load(ks_dir / "amplitudes.npy")
         
-        print(f"Loading LSS test spikes from {oss_test_dir}")
-        oss_spike_times = []
-        oss_spike_templates = []
-        oss_spike_amplitudes = []
+        print(f"Loading LSS test spikes from {lss_test_dir}")
+        lss_spike_times = []
+        lss_spike_templates = []
+        lss_spike_amplitudes = []
         # Note: Adjust the file name below if needed.
-        with open(oss_test_dir / 'spikeOutput.txt', 'r') as f:
+        with open(lss_test_dir / 'spikeOutput.txt', 'r') as f:
             for line in f:
                 tokens = line.split(',')
-                oss_spike_times.append(int(tokens[0]))
-                oss_spike_templates.append(int(tokens[1]))
-                oss_spike_amplitudes.append(float(tokens[2]))
-        oss_spike_times = np.array(oss_spike_times)
-        oss_spike_templates = np.array(oss_spike_templates)
-        oss_spike_amplitudes = np.array(oss_spike_amplitudes)
+                lss_spike_times.append(int(tokens[0]))
+                lss_spike_templates.append(int(tokens[1]))
+                lss_spike_amplitudes.append(float(tokens[2]))
+        lss_spike_times = np.array(lss_spike_times)
+        lss_spike_templates = np.array(lss_spike_templates)
+        lss_spike_amplitudes = np.array(lss_spike_amplitudes)
 
         # Loop over test lookahead values.
         for j, test_la in enumerate(test_la_values):
             ks_acc_list  = []
-            oss_acc_list = []
+            lss_acc_list = []
             print(f"  Testing at test lookahead: {test_la} ms over {len(eventfile_paths)} eventfiles")
             
             for event_file in eventfile_paths:
@@ -300,27 +300,27 @@ else:
                                       ks_test_spike_times, ks_test_spike_templates, ks_test_spike_amplitudes,
                                       event_times, event_labels,
                                       test_start, test_end, test_la)
-                # Evaluate OSS decoder on OSS test spikes.
-                acc_oss = test_decoder(trained_OSS_decoder,
-                                       oss_spike_times, oss_spike_templates, oss_spike_amplitudes,
+                # Evaluate LSS decoder on LSS test spikes.
+                acc_lss = test_decoder(trained_LSS_decoder,
+                                       lss_spike_times, lss_spike_templates, lss_spike_amplitudes,
                                        event_times, event_labels,
                                        test_start, test_end, test_la)
                 ks_acc_list.append(acc_ks)
-                oss_acc_list.append(acc_oss)
+                lss_acc_list.append(acc_lss)
             
             # Average accuracy over eventfiles and store in the matrices.
             ks_results[i, j]  = np.mean(ks_acc_list)
-            oss_results[i, j] = np.mean(oss_acc_list)
-            print(f"    (Train_la={train_la} ms, Test_la={test_la} ms) -> KS Acc: {ks_results[i, j]:.2f}%, LSS Acc: {oss_results[i, j]:.2f}%")
+            lss_results[i, j] = np.mean(lss_acc_list)
+            print(f"    (Train_la={train_la} ms, Test_la={test_la} ms) -> KS Acc: {ks_results[i, j]:.2f}%, LSS Acc: {lss_results[i, j]:.2f}%")
 
     # --------------------------------------------------
     # Create Heatmaps
     # --------------------------------------------------
     np.save(f"{base_dir / 'ks_heatmap'}", ks_results)
-    np.save(f"{base_dir / 'oss_heatmap'}", oss_results)
+    np.save(f"{base_dir / 'lss_heatmap'}", lss_results)
 
-common_vmin = min(ks_results.min(), oss_results.min())
-common_vmax = max(ks_results.max(), oss_results.max())
+common_vmin = min(ks_results.min(), lss_results.min())
+common_vmax = max(ks_results.max(), lss_results.max())
 
 fig, axes = plt.subplots(1, 2, figsize=(14, 6))
 
@@ -333,7 +333,7 @@ axes[0].set_ylabel("Training Lookahead (ms)")
 axes[0].set_title("KS Decoder Accuracy (%)")
 fig.colorbar(im1, ax=axes[0])
 
-im2 = axes[1].imshow(oss_results, origin='lower', aspect='auto', extent=extent, vmin=common_vmin, vmax=common_vmax)
+im2 = axes[1].imshow(lss_results, origin='lower', aspect='auto', extent=extent, vmin=common_vmin, vmax=common_vmax)
 axes[1].set_xlabel("Test Lookahead (ms)")
 axes[1].set_ylabel("Training Lookahead (ms)")
 axes[1].set_title("LSS Decoder Accuracy (%)")

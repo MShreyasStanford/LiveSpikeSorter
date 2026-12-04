@@ -232,7 +232,7 @@ class ColorFormatter(logging.Formatter):
         formatter = logging.Formatter(f"{color}%(levelname)s: %(message)s{Style.RESET_ALL}")
         return formatter.format(record)
 
-class OSS:
+class LSS:
     def __init__(self, config):
         # Setup logger
         self.logger = logging.getLogger('LSS Logger')
@@ -250,7 +250,7 @@ class OSS:
         self.start_sample: int
         self.W : int
         self.bin_file: str
-        self.oss_training_path: Path
+        self.lss_training_path: Path
         self.ks_output_dir: Path
         self.bin_meta_file: str
         self.dtype: np.dtype
@@ -265,10 +265,10 @@ class OSS:
         self.last_processed_sample = self.start_sample
 
         # Load data from Kilosort
-        self.templates = np.load(self.oss_training_path / "templates.npy")
-        self.whitening = np.load(self.oss_training_path / "whiteningMat.npy")
-        self.channel_mask = np.load(self.oss_training_path / "channelMask.npy")
-        self.template_map = np.load(self.oss_training_path / "templateMap.npy")
+        self.templates = np.load(self.lss_training_path / "templates.npy")
+        self.whitening = np.load(self.lss_training_path / "whiteningMat.npy")
+        self.channel_mask = np.load(self.lss_training_path / "channelMask.npy")
+        self.template_map = np.load(self.lss_training_path / "templateMap.npy")
         self.inverse_template_map = { self.template_map[i] : i for i in range(len(self.template_map)) }
         self.spike_times = np.load(self.ks_output_dir / "spike_times.npy")
         self.spike_templates = np.load(self.ks_output_dir / "spike_templates.npy")
@@ -281,7 +281,7 @@ class OSS:
         self.T = self.templates.shape[0]
         self.M = self.templates.shape[1]
         self.C = self.templates.shape[2]
-        self.logger.info(f"Loaded data from {self.oss_training_path} and {self.ks_output_dir} with parameters T = {self.templates.shape[0]} M = {self.templates.shape[1]} C = {self.templates.shape[2]}")
+        self.logger.info(f"Loaded data from {self.lss_training_path} and {self.ks_output_dir} with parameters T = {self.templates.shape[0]} M = {self.templates.shape[1]} C = {self.templates.shape[2]}")
         self.logger.info(f"Sorting will be performed on channels: {min(self.channel_mask)} to {max(self.channel_mask)}")
         self.logger.info(f"Sorting will be performed on templates: {min(self.template_map)} to {max(self.template_map)}")
         self.logger.info(f"Kilosort sorted spikes from sample {min(self.spike_times)} to {max(self.spike_times)}")
@@ -658,10 +658,10 @@ class PSTHGenerator:
             self.logger.info(f"Loading spikes from {self.directory}")
             
         # Load spikes that are existing in the directory
-        self.oss_spikes = []
+        self.lss_spikes = []
         self.ks_spikes = []
         self.events = []
-        self.oss_event_spike_indices = {}
+        self.lss_event_spike_indices = {}
         self.ks_event_spike_indices = {}
 
         for filename in os.listdir(self.directory):
@@ -681,32 +681,32 @@ class PSTHGenerator:
             event = int(filename[:-len(self.EXTENSION)])
             self.events.append(event)
 
-            oss_spikes_read = np.load(file_path)
-            self.oss_spikes.extend(oss_spikes_read)
-            self.oss_event_spike_indices[event] = oss_spikes_read
+            lss_spikes_read = np.load(file_path)
+            self.lss_spikes.extend(lss_spikes_read)
+            self.lss_event_spike_indices[event] = lss_spikes_read
 
             ks_spikes_read = sorter.kilosort_spikes(event + self.start_offset_ms * 30, event + self.end_offset_ms * 30)
             self.ks_spikes.extend(ks_spikes_read)
             self.ks_event_spike_indices[event] = ks_spikes_read
 
         self.logger.info(f"Loaded {len(self.events)} events into PSTH object.")
-        self.logger.info(f"{len(self.oss_spikes)} spikes detected.")
+        self.logger.info(f"{len(self.lss_spikes)} spikes detected.")
         
         # Load spike times into dictionary for future computations
-        self.oss_template_spike_times = { template : [] for template in sorter.template_map }
+        self.lss_template_spike_times = { template : [] for template in sorter.template_map }
         self.ks_template_spike_times = { template : [] for template in sorter.template_map }
-        for (sample, template) in self.oss_spikes:
-            self.oss_template_spike_times[template].append(sample)
+        for (sample, template) in self.lss_spikes:
+            self.lss_template_spike_times[template].append(sample)
         for (sample, template) in self.ks_spikes:
             self.ks_template_spike_times[template].append(sample)
 
     def plot_avg(self, templates=None, show=False):
-        oss_x, oss_y, ks_x, ks_y = self.avg_psth(templates)
-        oss_y = [ x / max(oss_y) if max(oss_y) != 0 else x for x in oss_y ]
+        lss_x, lss_y, ks_x, ks_y = self.avg_psth(templates)
+        lss_y = [ x / max(lss_y) if max(lss_y) != 0 else x for x in lss_y ]
         ks_y =  [ x / max(ks_y) if max(ks_y) != 0 else x for x in ks_y]
-        l1_dist = sum(abs(a - b) for a, b in zip(oss_y, ks_y))
+        l1_dist = sum(abs(a - b) for a, b in zip(lss_y, ks_y))
         plt.title(f"Average PSTH over {len(self.events)} events for templates = {templates}, L1 = {l1_dist}")
-        plt.plot(oss_x, oss_y, label='oss')
+        plt.plot(lss_x, lss_y, label='lss')
         plt.plot(ks_x, ks_y, label='ks')
         plt.legend()
 
@@ -720,28 +720,28 @@ class PSTHGenerator:
         else:
             plt.clf()       
 
-    def oss_ks_L1(self, templates=None):
-        oss_x, oss_y, ks_x, ks_y = self.avg_psth(templates)
-        total = sum(oss_y) + sum(ks_y)
-        oss_y = [ x / max(oss_y) if max(oss_y) != 0 else x for x in oss_y ]
+    def lss_ks_L1(self, templates=None):
+        lss_x, lss_y, ks_x, ks_y = self.avg_psth(templates)
+        total = sum(lss_y) + sum(ks_y)
+        lss_y = [ x / max(lss_y) if max(lss_y) != 0 else x for x in lss_y ]
         ks_y =  [ x / max(ks_y) if max(ks_y) != 0 else x for x in ks_y]
-        l1_dist = sum(abs(a - b) for a, b in zip(oss_y, ks_y))
+        l1_dist = sum(abs(a - b) for a, b in zip(lss_y, ks_y))
         return l1_dist, total
 
     def avg_psth(self, templates=None):
-        oss_x = None
-        oss_y = None
+        lss_x = None
+        lss_y = None
         ks_x = None
         ks_y = None
         for event in self.events:
             # Perform PSTH and update averages
-            psth_x, psth_y = self.psth(event, 'oss', templates=templates)
+            psth_x, psth_y = self.psth(event, 'lss', templates=templates)
 
-            if oss_x:
-                oss_y = [ oss_y[i] + psth_y[i] for i in range(len(psth_y)) ]
+            if lss_x:
+                lss_y = [ lss_y[i] + psth_y[i] for i in range(len(psth_y)) ]
             else:
-                oss_x = psth_x
-                oss_y = psth_y
+                lss_x = psth_x
+                lss_y = psth_y
 
             psth_x, psth_y = self.psth(event, 'ks', templates=templates)
 
@@ -750,11 +750,11 @@ class PSTHGenerator:
             else:
                 ks_x = psth_x
                 ks_y = psth_y
-        return oss_x, oss_y, ks_x, ks_y
+        return lss_x, lss_y, ks_x, ks_y
 
     def psth(self, event_time, source, templates=None, inc=10*30, window_size=50*30, self_spikes=None):
-        if source == 'oss':
-            spikes = self.oss_event_spike_indices[event_time]
+        if source == 'lss':
+            spikes = self.lss_event_spike_indices[event_time]
         elif source == 'ks':
             spikes = self.ks_event_spike_indices[event_time]
         elif source == 'self' and self_spikes:
@@ -964,8 +964,8 @@ class CUDAVerifier:
         for i, threshold in enumerate(thresholds):
             spikes_cropped = [(spike[0], spike[1]) for spike in spikes if spike[2] >= threshold]
             self.logger.info(f"Threshold of {threshold} has {len(spikes_cropped)} spikes.")
-            oss_x = None
-            oss_y = None
+            lss_x = None
+            lss_y = None
 
             for event in events:
                 self.logger.info(f"Processing event {event}")
@@ -974,20 +974,20 @@ class CUDAVerifier:
                 if not psth_y:
                     continue
                     
-                if oss_x:
-                    oss_y = [ oss_y[i] + psth_y[i] for i in range(len(psth_y)) ]
+                if lss_x:
+                    lss_y = [ lss_y[i] + psth_y[i] for i in range(len(psth_y)) ]
                 else:
-                    oss_x = psth_x
-                    oss_y = psth_y
+                    lss_x = psth_x
+                    lss_y = psth_y
 
             ks_max = max(ks_y)
-            oss_max = max(oss_y)
+            lss_max = max(lss_y)
             ks_y = [ x / ks_max for x in ks_y ]
-            oss_y = [ x / oss_max for x in oss_y ]
+            lss_y = [ x / lss_max for x in lss_y ]
             self.logger.debug("Adding subplot")
             #plt.subplot(len(thresholds), 1, i + 1)
             plt.subplot(len(thresholds), 2, 2 * i + 1)
-            plt.plot(oss_x, oss_y)
+            plt.plot(lss_x, lss_y)
             plt.title(f"Live Spike Sorter Avg PSTH, Normalized L_infty = 1")
             plt.subplot(len(thresholds), 2, 2 * i + 2)
             plt.plot(ks_x, ks_y)
@@ -1012,8 +1012,8 @@ class CUDAVerifier:
         max_index = max([ i for i in range(len(spike_times)) if spike_times[i] > first_event - 1000 * 30 and spike_times[i] < last_event + 1000 * 30])
         kilo_spikes = kilo_spikes[min_index : max_index]
 
-        oss_x = None
-        oss_y = None
+        lss_x = None
+        lss_y = None
         ks_x = None
         ks_y = None
 
@@ -1025,11 +1025,11 @@ class CUDAVerifier:
             if not psth_y:
                 continue
                 
-            if oss_x:
-                oss_y = [ oss_y[i] + psth_y[i] for i in range(len(psth_y)) ]
+            if lss_x:
+                lss_y = [ lss_y[i] + psth_y[i] for i in range(len(psth_y)) ]
             else:
-                oss_x = psth_x
-                oss_y = psth_y
+                lss_x = psth_x
+                lss_y = psth_y
 
             psth_x, psth_y = self.psth(event, kilo_spikes)
 
@@ -1042,9 +1042,9 @@ class CUDAVerifier:
                 ks_x = psth_x
                 ks_y = psth_y
         
-        return oss_x, oss_y, ks_x, ks_y
+        return lss_x, lss_y, ks_x, ks_y
         plt.subplot(211)
-        plt.plot(oss_x, oss_y)
+        plt.plot(lss_x, lss_y)
         plt.title("CUDA")
         plt.subplot(212)
         plt.plot(ks_x, ks_y)
@@ -1070,7 +1070,7 @@ class CUDAVerifier:
             psth_data = {}  # Dictionary to store PSTH data for each template
 
             # -----------------------------
-            # Process OSS spike data
+            # Process LSS spike data
             with open(self.directory / file, 'r') as f:
                 print(f"Loading LSS spikes from {self.directory / file}.")
                 spikes = [
@@ -1091,15 +1091,15 @@ class CUDAVerifier:
             spike_templates = np.load(KS_OUTPUT_DIR / "spike_templates.npy")
             spike_times = np.load(KS_OUTPUT_DIR / "spike_times.npy")
             kilo_spikes = list(zip(spike_times, spike_detection_templates)) # NOTICE CHANGE THIS FOR UNCLUSTERED VS CLUSTERED
-            min_oss_spike = min([s for s, t in spikes])
-            max_oss_spike = max([s for s, t in spikes])
+            min_lss_spike = min([s for s, t in spikes])
+            max_lss_spike = max([s for s, t in spikes])
             print(f"# kilo spikes = {len(kilo_spikes)}")
             print(f"kilo spikes range = {min(spike_times)} to {max(spike_times)}")
             print(f"kilo template range = {min(spike_detection_templates)} to {max(spike_detection_templates)}")
-            print(f"oss spike time range = {min_oss_spike} to {max_oss_spike}")
+            print(f"lss spike time range = {min_lss_spike} to {max_lss_spike}")
 
             # Filter events to a specific range
-            events = [event for event in events if min_oss_spike < event < max_oss_spike]
+            events = [event for event in events if min_lss_spike < event < max_lss_spike]
             events = sorted(random.sample(events, min(25, len(events))))
             print(f"Processing {len(events)} events.")
             first_event = events[0]
@@ -1127,24 +1127,24 @@ class CUDAVerifier:
                     else:
                         ks_x, ks_y = psth_x, psth_y
 
-                # Process OSS spikes for the current template
-                oss_x, oss_y = None, None
+                # Process LSS spikes for the current template
+                lss_x, lss_y = None, None
                 spikes_cropped = [(s, t) for s, t in spikes if t == template]
                 for event in events:
                     psth_x, psth_y = self.psth(event, spikes_cropped)
                     if psth_y is None:
                         continue
-                    if oss_y:
-                        oss_y = [oss_y[i] + psth_y[i] for i in range(len(psth_y))]
+                    if lss_y:
+                        lss_y = [lss_y[i] + psth_y[i] for i in range(len(psth_y))]
                     else:
-                        oss_x, oss_y = psth_x, psth_y
+                        lss_x, lss_y = psth_x, psth_y
 
                 # Determine a standard x-axis from the first valid PSTH
                 standard_x = None
                 if ks_x is not None:
                     standard_x = ks_x.copy()
-                elif oss_x is not None:
-                    standard_x = oss_x.copy()
+                elif lss_x is not None:
+                    standard_x = lss_x.copy()
 
                 # Handle cases where PSTH returns None by plotting zeros
                 if ks_x is None or ks_y is None:
@@ -1156,10 +1156,10 @@ class CUDAVerifier:
                         self.logger.warning(f"Kilosort PSTH for template {template} is None and standard_x is not set. Skipping.")
                         continue
 
-                if oss_x is None or oss_y is None:
+                if lss_x is None or lss_y is None:
                     if standard_x is not None:
-                        oss_x = standard_x.copy()
-                        oss_y = [0] * len(standard_x)
+                        lss_x = standard_x.copy()
+                        lss_y = [0] * len(standard_x)
                         self.logger.warning(f"LSS PSTH for template {template} is None. Plotting zeros.")
                     else:
                         self.logger.warning(f"LSS PSTH for template {template} is None and standard_x is not set. Skipping.")
@@ -1169,26 +1169,26 @@ class CUDAVerifier:
                     self.logger.warning(f"Kilosort PSTH x-axis for template {template} does not match standard_x. Skipping.")
                     continue
 
-                if oss_x != standard_x:
+                if lss_x != standard_x:
                     self.logger.warning(f"LSS PSTH x-axis for template {template} does not match standard_x. Skipping.")
                     continue
 
                 # Store the computed PSTH data for this template.
-                psth_data[template] = {'standard_x': standard_x, 'oss_y': oss_y, 'ks_y': ks_y}
+                psth_data[template] = {'standard_x': standard_x, 'lss_y': lss_y, 'ks_y': ks_y}
 
             # After processing all templates, pickle the PSTH data.
             with open(psth_pickle_file, 'wb') as pf:
                 pickle.dump(psth_data, pf)
 
         # -----------------------------
-        # Plotting: create 3 subplots (OSS, Kilosort, and Average PSTH)
+        # Plotting: create 3 subplots (LSS, Kilosort, and Average PSTH)
         fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(18, 15), sharex=True)
         ax1.set_title("Live Spike Sorter")
         ax2.set_title("Kilosort")
         ax3.set_title("Average PSTH (Normalized)")
 
         lines_to_templates = {}
-        all_oss = []
+        all_lss = []
         all_ks = []
         standard_x = None
 
@@ -1196,32 +1196,32 @@ class CUDAVerifier:
         for template in sorted(psth_data.keys()):
             data = psth_data[template]
             curr_x = data['standard_x']
-            curr_oss_y = data['oss_y']
+            curr_lss_y = data['lss_y']
             curr_ks_y = data['ks_y']
 
             if standard_x is None:
                 standard_x = curr_x.copy()
 
-            # Plot OSS data on ax1 and Kilosort data on ax2.
-            line1, = ax1.plot(curr_x, curr_oss_y, label=f"Template {template}", picker=5, alpha=0.7)
+            # Plot LSS data on ax1 and Kilosort data on ax2.
+            line1, = ax1.plot(curr_x, curr_lss_y, label=f"Template {template}", picker=5, alpha=0.7)
             lines_to_templates[line1] = str(template)
             line2, = ax2.plot(curr_x, curr_ks_y, label=f"Template {template}", picker=5, alpha=0.7)
             lines_to_templates[line2] = str(template)
 
             # Collect the PSTH values for average computation.
-            all_oss.append(curr_oss_y)
+            all_lss.append(curr_lss_y)
             all_ks.append(curr_ks_y)
 
         # Compute the average PSTH across templates.
-        if all_oss and all_ks:
-            avg_oss = np.mean(all_oss, axis=0)
+        if all_lss and all_ks:
+            avg_lss = np.mean(all_lss, axis=0)
             avg_ks = np.mean(all_ks, axis=0)
             # Normalize so that each average PSTH has maximum = 1.
-            if np.max(avg_oss) != 0:
-                avg_oss = avg_oss / np.max(avg_oss)
+            if np.max(avg_lss) != 0:
+                avg_lss = avg_lss / np.max(avg_lss)
             if np.max(avg_ks) != 0:
                 avg_ks = avg_ks / np.max(avg_ks)
-            ax3.plot(standard_x, avg_oss, label="Average OSS", alpha=0.9)
+            ax3.plot(standard_x, avg_lss, label="Average LSS", alpha=0.9)
             ax3.plot(standard_x, avg_ks, label="Average KS", alpha=0.9)
             ax3.legend()
         else:
@@ -1510,39 +1510,39 @@ class CUDAVerifier:
             plt.tight_layout()
             plt.show()
 
-    def compare_ks_oss_spikes_in_range(self, file, start_samp, end_samp):
+    def compare_ks_lss_spikes_in_range(self, file, start_samp, end_samp):
         end_samp = int(end_samp)
         start_samp = int(start_samp)
         self.logger.debug(f"Comparing KS and LSS in interval of size {end_samp - start_samp} samples.")
 
         with open(self.directory / file, 'r') as f:
-            oss_spikes = [
+            lss_spikes = [
                 (int(line.split(' ')[0]), int(line.split(' ')[1]), float(line.split(' ')[2]), float(line.split(' ')[3]))
                 for line in f
             ]
 
-        oss_spikes_filtered = [ spike for spike in oss_spikes if start_samp <= spike[0] <= end_samp ]
+        lss_spikes_filtered = [ spike for spike in lss_spikes if start_samp <= spike[0] <= end_samp ]
         kilo_spikes = list(zip(self.sorter.spike_times, self.sorter.spike_templates, self.sorter.amplitudes))
         kilo_spikes = [spike for spike in kilo_spikes if start_samp < spike[0] < end_samp]
         kilo_spikes = [spike for spike in kilo_spikes if spike[1] in self.sorter.template_map]
-        self.logger.debug(oss_spikes_filtered[0:5])
+        self.logger.debug(lss_spikes_filtered[0:5])
         self.logger.debug(kilo_spikes[0:5])
-        self.logger.info(f"LSS found {len(oss_spikes_filtered)} spikes from samples {start_samp} to {end_samp}.")
+        self.logger.info(f"LSS found {len(lss_spikes_filtered)} spikes from samples {start_samp} to {end_samp}.")
         self.logger.info(f"KS found {len(kilo_spikes)} spikes from samples {start_samp} to {end_samp}.")
 
         # Get spike template counts
-        oss_templates = { template : 0 for template in self.sorter.template_map }
+        lss_templates = { template : 0 for template in self.sorter.template_map }
         ks_templates = { template : 0 for template in self.sorter.template_map }
 
-        for _, spike_template, _, _ in oss_spikes_filtered:
-            oss_templates[spike_template] += 1
+        for _, spike_template, _, _ in lss_spikes_filtered:
+            lss_templates[spike_template] += 1
         for _, spike_template, _ in kilo_spikes:
             ks_templates[spike_template] += 1
 
         # Reconstruct signals
-        oss_spike_indices = [ (spike[0] - start_samp) * self.sorter.T + spike[1] for spike in oss_spikes_filtered ]
-        oss_amplitudes = [ spike[3] for spike in oss_spikes_filtered ]
-        oss_reconstructed = self.sorter.reconstruct_signal(oss_spike_indices, oss_amplitudes)
+        lss_spike_indices = [ (spike[0] - start_samp) * self.sorter.T + spike[1] for spike in lss_spikes_filtered ]
+        lss_amplitudes = [ spike[3] for spike in lss_spikes_filtered ]
+        lss_reconstructed = self.sorter.reconstruct_signal(lss_spike_indices, lss_amplitudes)
         ks_spike_indices = [ (spike[0] - start_samp) * self.sorter.T + spike[1] for spike in kilo_spikes ]
         ks_amplitudes = [ spike[2] for spike in kilo_spikes ]
         ks_reconstructed = self.sorter.reconstruct_signal(ks_spike_indices, ks_amplitudes)
@@ -1561,8 +1561,8 @@ class CUDAVerifier:
         plt.subplot(221)
         plt.title("LSS")
         for i, chan_index in enumerate(range(self.sorter.C)):
-            oss_channel = oss_reconstructed[ chan_index : len(oss_reconstructed) : self.sorter.C ]
-            plt.plot(oss_channel * 10 + 10 * i)
+            lss_channel = lss_reconstructed[ chan_index : len(lss_reconstructed) : self.sorter.C ]
+            plt.plot(lss_channel * 10 + 10 * i)
 
         plt.subplot(222)
         plt.title("KS")
@@ -1580,7 +1580,7 @@ class CUDAVerifier:
 
     def generate_psth_l1_differences(self, file):
         """
-        Generates an L1 distance matrix between OSS and Kilosort PSTHs for each pair of templates.
+        Generates an L1 distance matrix between LSS and Kilosort PSTHs for each pair of templates.
         If both PSTHs are all zeros (norms are zero), sets L1 distance to infinity.
         
         Parameters:
@@ -1588,7 +1588,7 @@ class CUDAVerifier:
         
         Returns:
         - L1 (pd.DataFrame): A DataFrame where L1[S][T] represents the L1 distance between
-                             the normalized PSTH of OSS template S and Kilosort template T.
+                             the normalized PSTH of LSS template S and Kilosort template T.
         """
         # Load spike data from the file
         with open(self.directory / file, 'r') as f:
@@ -1618,32 +1618,32 @@ class CUDAVerifier:
         num_templates = len(list_templates)
 
         # Initialize dictionaries to store normalized PSTHs
-        oss_psths = {}
+        lss_psths = {}
         ks_psths = {}
 
         # Initialize standard_x to ensure consistent x-axis across all PSTHs
         standard_x = None
 
-        # Precompute OSS and KS PSTHs for all templates
+        # Precompute LSS and KS PSTHs for all templates
         for template in list_templates:
             self.logger.info(f"Processing LSS PSTH for template {template}")
-            # Process OSS spikes for template S
+            # Process LSS spikes for template S
             spikes_cropped = [(s, t) for s, t in spikes if t == template]
-            oss_x, oss_y = None, None
+            lss_x, lss_y = None, None
             for event in events[-k:]:
                 psth_x, psth_y = self.psth(event, spikes_cropped)
                 if psth_y is None:
                     continue
-                if oss_y is not None:
-                    oss_y = np.add(oss_y, psth_y)
+                if lss_y is not None:
+                    lss_y = np.add(lss_y, psth_y)
                 else:
-                    oss_x, oss_y = psth_x, psth_y
+                    lss_x, lss_y = psth_x, psth_y
 
             # If PSTH is None, replace y with zeros
-            if oss_y is None:
+            if lss_y is None:
                 if standard_x is not None:
-                    oss_x = standard_x.copy()
-                    oss_y = np.zeros_like(standard_x)
+                    lss_x = standard_x.copy()
+                    lss_y = np.zeros_like(standard_x)
                     self.logger.warning(f"LSS PSTH for template {template} is None. Replaced with zeros.")
                 else:
                     self.logger.warning(f"LSS PSTH for template {template} is None and standard_x is not set. Skipping.")
@@ -1651,21 +1651,21 @@ class CUDAVerifier:
 
             # Determine standard_x from the first valid PSTH
             if standard_x is None:
-                standard_x = oss_x.copy()
+                standard_x = lss_x.copy()
 
-            # Ensure oss_x matches standard_x
-            if not np.array_equal(oss_x, standard_x):
+            # Ensure lss_x matches standard_x
+            if not np.array_equal(lss_x, standard_x):
                 self.logger.warning(f"LSS PSTH x-axis for template {template} does not match standard_x. Skipping.")
                 continue
 
-            # Normalize oss_y to have max y-value of 1
-            max_y = np.max(oss_y)
+            # Normalize lss_y to have max y-value of 1
+            max_y = np.max(lss_y)
             if max_y > 0:
-                oss_y_normalized = oss_y / max_y
+                lss_y_normalized = lss_y / max_y
             else:
-                oss_y_normalized = oss_y  # Remains zero
+                lss_y_normalized = lss_y  # Remains zero
 
-            oss_psths[template] = oss_y_normalized
+            lss_psths[template] = lss_y_normalized
 
             self.logger.info(f"Processing KS PSTH for template {template}")
             # Process KS spikes for template T
@@ -1705,7 +1705,7 @@ class CUDAVerifier:
             ks_psths[template] = ks_y_normalized
 
         # Verify that we have PSTHs for all templates
-        valid_templates = list(set(oss_psths.keys()).intersection(set(ks_psths.keys())))
+        valid_templates = list(set(lss_psths.keys()).intersection(set(ks_psths.keys())))
         if not valid_templates:
             self.logger.error("No valid PSTHs were generated. Returning empty L1 matrix.")
             return pd.DataFrame()
@@ -1721,15 +1721,15 @@ class CUDAVerifier:
 
         # Compute L1 distances
         for S in valid_templates:
-            oss_psth_S = oss_psths[S]
+            lss_psth_S = lss_psths[S]
             for T in valid_templates:
                 ks_psth_T = ks_psths[T]
                 # Check if both PSTHs are all zeros
-                if np.all(oss_psth_S == 0) and np.all(ks_psth_T == 0):
+                if np.all(lss_psth_S == 0) and np.all(ks_psth_T == 0):
                     l1_distance = np.inf  # Set to infinity
                 else:
                     # Compute L1 distance: sum of absolute differences
-                    l1_distance = np.sum(np.abs(oss_psth_S - ks_psth_T))
+                    l1_distance = np.sum(np.abs(lss_psth_S - ks_psth_T))
                 L1.at[S, T] = l1_distance
 
         self.logger.info("Completed L1 distance computation.")
@@ -1743,7 +1743,7 @@ def visualize_l1_matrix_no_annotations(L1, title="L1 Distance Matrix", cmap="vir
     Infinitely large distances are masked and shown in a distinct color.
     
     Parameters:
-    - L1 (pd.DataFrame): The L1 distance matrix with OSS templates as rows and KS templates as columns.
+    - L1 (pd.DataFrame): The L1 distance matrix with LSS templates as rows and KS templates as columns.
     - title (str): The title of the heatmap.
     - cmap (str): The color map to use for the heatmap.
     - figsize (tuple): Figure size in inches.
@@ -1810,7 +1810,7 @@ def visualize_l1_matrix_no_annotations(L1, title="L1 Distance Matrix", cmap="vir
         
         plt.title(title)
         plt.xlabel("Kilosort Templates (T)")
-        plt.ylabel("OSS Templates (S)")
+        plt.ylabel("LSS Templates (S)")
     
     plt.xticks(rotation=45, ha='right')  # Rotate x-axis labels for better readability
     plt.yticks(rotation=0)  # Keep y-axis labels horizontal
@@ -1957,7 +1957,7 @@ def main() -> int:
    # KS_OUTPUT_DIR = Path(DRIVE_PATH, "Users", "Spike Sorter", "source", "repos", "OnlineSpikes_v2", "src", "kilosort4")
     KS_OUTPUT_DIR = Path(BASE_PATH, "kilosort4")
     DECODER_INPUT_DIR = Path(BASE_PATH, "decoder_input")
-    CROPPED_OUTPUT_DIR = Path(BASE_PATH, "oss_input")
+    CROPPED_OUTPUT_DIR = Path(BASE_PATH, "lss_input")
     BIN_FILE = "240208_g0_t0.imec0.ap.bin"
     BIN_META_FILE = "240208_g0_t0.imec0.ap.meta"
     CHANNEL_MAP_FILE = "NHP_chanmap.mat"
@@ -1969,7 +1969,7 @@ def main() -> int:
         "W": 1500,
         "bin_file": BIN_DIR / BIN_FILE,
         "bin_meta_file": BIN_DIR / BIN_META_FILE,
-        "oss_training_path": Path(BASE_PATH, "oss_input"),
+        "lss_training_path": Path(BASE_PATH, "lss_input"),
         "ks_output_dir" : KS_OUTPUT_DIR,
         "dtype": np.float32,
         "debug_plots": False,
@@ -1978,7 +1978,7 @@ def main() -> int:
     }
 
 
-    sorter = OSS(config)
+    sorter = LSS(config)
     spikes_filename = "spikeOutput.txt"
 
     '''
@@ -2002,7 +2002,7 @@ def main() -> int:
 
     #while True:
     #    start = random.uniform(0, 4.5)
-    #    verifier.compare_ks_oss_spikes_in_range(spikes_filename, 55935781 + 30000 * 60 * start, 55935781 + 30000 * 60 * start + 1500)
+    #    verifier.compare_ks_lss_spikes_in_range(spikes_filename, 55935781 + 30000 * 60 * start, 55935781 + 30000 * 60 * start + 1500)
     #sorter.bar_graph_ks_spike_templates()
     #sorter.run()
 

@@ -39,7 +39,7 @@ class Param:
 @dataclass
 class Context:
     """What a processor's prepare/button hook gets to work with, for one sorter."""
-    oss_dir: Path                     # this sorter's oss_input folder
+    lss_dir: Path                     # this sorter's lss_input folder
     bin_ms: str                       # the SDM trigger bin (ms), shared by all processors
     values: Dict[str, str]            # this processor's current settings, key -> value
 
@@ -68,9 +68,9 @@ class Processor:
 # closedloop: FS/RS baseline built from Kilosort's training sort
 # ---------------------------------------------------------------------------
 
-def fs_rs_ids_from_labels(oss_dir):
-    """Sorted FS+RS template indices from oss_input/rs_fs_labels.csv ([] if absent)."""
-    path = Path(oss_dir) / "rs_fs_labels.csv"
+def fs_rs_ids_from_labels(lss_dir):
+    """Sorted FS+RS template indices from lss_input/rs_fs_labels.csv ([] if absent)."""
+    path = Path(lss_dir) / "rs_fs_labels.csv"
     if not path.exists():
         return []
     ids = []
@@ -84,22 +84,22 @@ def fs_rs_ids_from_labels(oss_dir):
     return sorted(ids)
 
 
-def run_baseline_build(oss_dir, boundary="200", bin_ms="100"):
-    """FS/RS labels + baseline stats for one oss_input folder, straight from Kilosort's
+def run_baseline_build(lss_dir, boundary="200", bin_ms="100"):
+    """FS/RS labels + baseline stats for one lss_input folder, straight from Kilosort's
     TRAINING sort (spike_times.npy + spike_templates.npy). Fast (<1 s). Returns (ok, message)."""
-    oss_dir = Path(oss_dir)
+    lss_dir = Path(lss_dir)
     missing = [f for f in ("templates.npy", "spike_times.npy", "spike_templates.npy")
-               if not (oss_dir / f).exists()]
+               if not (lss_dir / f).exists()]
     if missing:
-        return False, (f"Missing {', '.join(missing)} in\n{oss_dir}\n"
+        return False, (f"Missing {', '.join(missing)} in\n{lss_dir}\n"
                        "Run Kilosort4 (training) first.")
     here = Path(__file__).parent.resolve()
-    labels = str(oss_dir / "rs_fs_labels.csv")
+    labels = str(lss_dir / "rs_fs_labels.csv")
     try:
-        out1 = subprocess.run([sys.executable, str(here / "waveform_classification.py"), str(oss_dir),
+        out1 = subprocess.run([sys.executable, str(here / "waveform_classification.py"), str(lss_dir),
                                "--boundary-us", str(boundary)],
                               capture_output=True, text=True, check=True)
-        out2 = subprocess.run([sys.executable, str(here / "closedloop_baseline.py"), str(oss_dir),
+        out2 = subprocess.run([sys.executable, str(here / "closedloop_baseline.py"), str(lss_dir),
                                "--labels", labels, "--bin-ms", str(bin_ms)],
                               capture_output=True, text=True, check=True)
     except subprocess.CalledProcessError as e:
@@ -108,11 +108,11 @@ def run_baseline_build(oss_dir, boundary="200", bin_ms="100"):
 
 
 def closedloop_prepare(ctx):
-    ok, msg = run_baseline_build(ctx.oss_dir, ctx.values.get("boundary_us") or "200", ctx.bin_ms or "100")
-    ids = fs_rs_ids_from_labels(ctx.oss_dir)
+    ok, msg = run_baseline_build(ctx.lss_dir, ctx.values.get("boundary_us") or "200", ctx.bin_ms or "100")
+    ids = fs_rs_ids_from_labels(ctx.lss_dir)
     return Prepared(ok=ok, message=msg,
-                    params={"rs_fs_path": str(ctx.oss_dir / "rs_fs_labels.csv"),
-                            "stats_path": str(ctx.oss_dir / "closedloop_stats.txt")},
+                    params={"rs_fs_path": str(ctx.lss_dir / "rs_fs_labels.csv"),
+                            "stats_path": str(ctx.lss_dir / "closedloop_stats.txt")},
                     subset=ids or None)
 
 

@@ -57,7 +57,7 @@ void exeFolderSetup() {
 	std::exit(1);
 }
 
-void runOSSParallel(sockaddr_in mainAddr, InputParameters params, DataSocket* sharedSocket) {
+void runLSSParallel(sockaddr_in mainAddr, InputParameters params, DataSocket* sharedSocket) {
 	std::unique_ptr<LiveSorter> oSpikeSorter;
 	try {
 		oSpikeSorter = std::make_unique<LiveSorter>(params, mainAddr, sharedSocket);
@@ -113,16 +113,16 @@ void runSorter(sockaddr_in mainAddr, InputParameters params, DataSocket** &mNC) 
 		sharedSocket->startRun();
 
 		for (auto const& deviceIndex : params.vSelectedDevices) {
-			InputParameters ossParams = params;
-			ossParams.uSelectedDevice = deviceIndex;
-			ossParams.sInputFolder = params.mapDeviceFilePaths[deviceIndex];
-			ossParams.sOSSOutputFolder = params.mapOSSOutputFolders[deviceIndex];
+			InputParameters lssParams = params;
+			lssParams.uSelectedDevice = deviceIndex;
+			lssParams.sInputFolder = params.mapDeviceFilePaths[deviceIndex];
+			lssParams.sLSSOutputFolder = params.mapLSSOutputFolders[deviceIndex];
 			auto sub = params.mapDeviceSubstreams.find(deviceIndex);
-			ossParams.iSubstream = (sub != params.mapDeviceSubstreams.end()) ? sub->second : params.iSubstream;
-			std::cout << "GPU " << deviceIndex << " sorts imec" << ossParams.iSubstream << std::endl;
-			std::cout << "Setting LSS output folder to " << params.mapOSSOutputFolders[deviceIndex];
-			std::thread ossThread = std::thread(runOSSParallel, mainAddr, ossParams, sharedSocket);
-			ossThread.detach();
+			lssParams.iSubstream = (sub != params.mapDeviceSubstreams.end()) ? sub->second : params.iSubstream;
+			std::cout << "GPU " << deviceIndex << " sorts imec" << lssParams.iSubstream << std::endl;
+			std::cout << "Setting LSS output folder to " << params.mapLSSOutputFolders[deviceIndex];
+			std::thread lssThread = std::thread(runLSSParallel, mainAddr, lssParams, sharedSocket);
+			lssThread.detach();
 		}
 	}
 	else if (params.iSorterType == 1) {
@@ -320,22 +320,22 @@ InputParameters parseCmdArgs(int argc, char* argv[]) {
 	// second pass through for args that depend on some other args
 	for (int i = 0; i < argc; ++i) {
 		std::string arg = argv[i];
-		if (arg == "--oss_input") {
+		if (arg == "--lss_input") {
 			if (i + 1 >= argc) {
-				std::cout << "Must supply " << numSorters << " paths after --oss_input" << std::endl;
+				std::cout << "Must supply " << numSorters << " paths after --lss_input" << std::endl;
 				exit(EXIT_SUCCESS);
 			}
 
 			for (int j = 0; j < cmdLineParams.vSelectedDevices.size(); j++) {
 				if (i + j + 1 >= argc) {
-					std::cout << "Not enough parameters provided for --oss_input compared to --n_gpus. Setting paths to empty strings." << std::endl;
+					std::cout << "Not enough parameters provided for --lss_input compared to --n_gpus. Setting paths to empty strings." << std::endl;
 					cmdLineParams.mapDeviceFilePaths[cmdLineParams.vSelectedDevices[j]] = "";
 					continue;
 				}
 
 				std::string val = argv[i + j + 1];
 				if (val.length() >= 2 && val.substr(0, 2) == "--") {
-					std::cout << "Not enough parameters provided for --oss_input compared to --n_gpus. Setting paths to empty strings." << std::endl;
+					std::cout << "Not enough parameters provided for --lss_input compared to --n_gpus. Setting paths to empty strings." << std::endl;
 					cmdLineParams.mapDeviceFilePaths[cmdLineParams.vSelectedDevices[j]] = "";
 					continue;
 				}
@@ -408,18 +408,18 @@ InputParameters parseCmdArgs(int argc, char* argv[]) {
 			for (int j = 0; j < cmdLineParams.vSelectedDevices.size(); j++) {
 				if (i + j + 1 >= argc) {
 					std::cout << "Not enough parameters provided for --cuda_output_dir compared to --n_gpus. Setting paths to empty strings." << std::endl;
-					cmdLineParams.mapOSSOutputFolders[cmdLineParams.vSelectedDevices[j]] = "";
+					cmdLineParams.mapLSSOutputFolders[cmdLineParams.vSelectedDevices[j]] = "";
 					continue;
 				}
 
 				std::string val = argv[i + j + 1];
 				if (val.length() >= 2 && val.substr(0, 2) == "--") {
 					std::cout << "Not enough parameters provided for --cuda_output_dir compared to --n_gpus. Setting paths to empty strings." << std::endl;
-					cmdLineParams.mapOSSOutputFolders[cmdLineParams.vSelectedDevices[j]] = "";
+					cmdLineParams.mapLSSOutputFolders[cmdLineParams.vSelectedDevices[j]] = "";
 					continue;
 				}
 
-				cmdLineParams.mapOSSOutputFolders[cmdLineParams.vSelectedDevices[j]] = argv[i + j + 1];
+				cmdLineParams.mapLSSOutputFolders[cmdLineParams.vSelectedDevices[j]] = argv[i + j + 1];
 			}
 		}
 	}
@@ -457,7 +457,7 @@ int main(int argc, char* argv[]) {
 				fs::create_directories(fs::path(path));
 			}
 		};
-		ensureDir(params.mapOSSOutputFolders[deviceIndex]);
+		ensureDir(params.mapLSSOutputFolders[deviceIndex]);
 		ensureDir(params.mapDecoderInputFolders[deviceIndex]);
 	}
 

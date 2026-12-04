@@ -3,9 +3,9 @@
 plot_template_cli.py -- inspect Kilosort templates by index (no hardcoded paths).
 
 Usage:
-    py -3.10 plot_template_cli.py <oss_input_dir> --index 4 17 21
-    py -3.10 plot_template_cli.py <oss_input_dir> --index 4 --save        # PNG instead of window
-    py -3.10 plot_template_cli.py <oss_input_dir> --index 0 4 --metrics   # print trough/peak numbers only
+    py -3.10 plot_template_cli.py <lss_input_dir> --index 4 17 21
+    py -3.10 plot_template_cli.py <lss_input_dir> --index 4 --save        # PNG instead of window
+    py -3.10 plot_template_cli.py <lss_input_dir> --index 0 4 --metrics   # print trough/peak numbers only
 
 Prints, per template: primary channel, trough-to-peak duration (us), and order
 (trough-first vs peak-first) -- the same features the waveform classifier uses,
@@ -32,7 +32,7 @@ def metrics(templates, idx):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("oss_input_dir", help="folder containing templates.npy")
+    ap.add_argument("lss_input_dir", help="folder containing templates.npy")
     ap.add_argument("--index", type=int, nargs="+", help="template indices to inspect")
     ap.add_argument("--all", action="store_true",
                     help="dump trough-to-peak metrics for every template to template_metrics.csv")
@@ -40,12 +40,12 @@ def main():
     ap.add_argument("--metrics", action="store_true", help="print numbers only, no plot")
     args = ap.parse_args()
 
-    templates = np.load(Path(args.oss_input_dir) / "templates.npy")
+    templates = np.load(Path(args.lss_input_dir) / "templates.npy")
     T = templates.shape[0]
 
     if args.all:
         import csv
-        out = Path(args.oss_input_dir) / "template_metrics.csv"
+        out = Path(args.lss_input_dir) / "template_metrics.csv"
         with open(out, "w", newline="") as f:
             wtr = csv.writer(f)
             wtr.writerow(["template", "primary_ch", "order", "trough_to_peak_us", "amp"])
@@ -82,7 +82,7 @@ def main():
             plt.plot(block[:, i] * 5 + 10 * i)
         plt.title(f"template {idx}  ({order}, {t2p:.0f} us)")
         if args.save:
-            out = Path(args.oss_input_dir) / f"template_{idx}.png"
+            out = Path(args.lss_input_dir) / f"template_{idx}.png"
             plt.savefig(out, dpi=110, bbox_inches="tight")
             plt.close()
             print(f"  saved {out}")

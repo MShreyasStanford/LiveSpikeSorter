@@ -7,7 +7,7 @@ USE_KS_CENTROIDS = False
 base_dir = Path("C:/", "SGL_DATA", "joplin_20240208", "cuda_output")
 spike_file = base_dir / 'spikeOutput.txt'
 
-# --- Read in Kilosort training file if we're analyzing OSS output
+# --- Read in Kilosort training file if we're analyzing LSS output
 kilo_dir = Path("C:/", "SGL_DATA", "joplin_20240208", 'kilosort4')
 cluster_centroids = np.load(kilo_dir / 'cluster_centroids.npy', allow_pickle=True).item()
 

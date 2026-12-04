@@ -321,22 +321,22 @@ def normalize_template(template):
     template = np.where(channel_norms != 0.0, template / channel_norms, template)
 
     
-class OSS:
+class LSS:
     DRIVE_PATH = Path("C:/")
     BASE_PATH = Path(DRIVE_PATH, "SGL_DATA", "05_31")
     BIN_DIR = Path(BASE_PATH, "imec_raw")
     KS_OUTPUT_DIR = Path(BIN_DIR, "kilosort4")
     DECODER_INPUT_DIR = Path(BASE_PATH, "decoder_input")
-    CROPPED_OUTPUT_DIR = Path(BASE_PATH, "oss_training")
-    CROPPED_OUTPUT_DIR_1 = Path(BASE_PATH, "oss_training_1")
-    CROPPED_OUTPUT_DIR_2 = Path(BASE_PATH, "oss_training_2")
+    CROPPED_OUTPUT_DIR = Path(BASE_PATH, "lss_training")
+    CROPPED_OUTPUT_DIR_1 = Path(BASE_PATH, "lss_training_1")
+    CROPPED_OUTPUT_DIR_2 = Path(BASE_PATH, "lss_training_2")
 
     BIN_FILE = "240531_g0_t0.imec0.ap.bin"
     BIN_META_FILE = "240531_g0_t0.imec0.ap.meta"
     CHANNEL_MAP_FILE = "neuropixels_NHP_channel_map_dev_staggered_v1.mat"
     CPP_MAIN_FILE = Path(r"C:\Users\Spike Sorter\source\repos\OnlineSpikes_v2\x64\RELEASE", "OnlineSpikes.exe")
     SPIKES_OUTPUT_FILE = Path(BASE_PATH, "sorter_output", "spikeOutput.txt")
-    OSS_TRAINING_PATH = Path("C:/SGL_DATA/05_31/oss_training_std/")
+    LSS_TRAINING_PATH = Path("C:/SGL_DATA/05_31/lss_training_std/")
     
     WINDOW_SIZE = 10 # multiple of # samples in template
     SAMPLING_RATE_MS = 30
@@ -361,10 +361,10 @@ class OSS:
         random.seed()
 
         # Load kilosort output and cropped output
-        self.templates = np.load(self.OSS_TRAINING_PATH / "templates.npy")
-        self.whitening = np.load(self.OSS_TRAINING_PATH / "whiteningMat.npy")
-        self.channel_mask = np.load(self.OSS_TRAINING_PATH / "channelMask.npy")
-        self.template_map = np.load(self.OSS_TRAINING_PATH / "templateMap.npy")
+        self.templates = np.load(self.LSS_TRAINING_PATH / "templates.npy")
+        self.whitening = np.load(self.LSS_TRAINING_PATH / "whiteningMat.npy")
+        self.channel_mask = np.load(self.LSS_TRAINING_PATH / "channelMask.npy")
+        self.template_map = np.load(self.LSS_TRAINING_PATH / "templateMap.npy")
         self.inverse_template_map = { self.template_map[i] : i for i in range(len(self.template_map)) }
         self.spike_times = np.load(self.KS_OUTPUT_DIR / "spike_times.npy")
         self.spike_templates = np.load(self.KS_OUTPUT_DIR / "spike_templates.npy")
@@ -548,7 +548,7 @@ class OSS:
             plt.savefig(output_dir / f"{self.event_time_sample}tau0{str(self.TAU)[2:]}kspsth.pdf")
             plt.clf()
             
-            # Read in data for verify OSS with PSTH
+            # Read in data for verify LSS with PSTH
             while samples_read <= psth_width:
                 samples_read += self.fetch_batch_from_file(Path("C:\\SGL_DATA\\05_31\\imec_raw") / '240531_g0_t0.imec0.ap.bin', start_sample=self.event_time_sample + start_offset + samples_read)
                 print(f"Read {samples_read} samples")
@@ -565,7 +565,7 @@ class OSS:
             psth_x, psth_y , modulation = self.psth(sorted_spikes, self.event_time_sample, start_samp_offset=start_offset, end_samp_offset=start_offset + psth_width)
             plt.title(f"LSS PSTH event {self.event_time_sample} tau = {self.TAU} modulation = {modulation}")
             plt.plot(psth_x, psth_y)
-            plt.savefig(output_dir / f"{self.event_time_sample}tau0{str(self.TAU)[2:]}osspsth.pdf")
+            plt.savefig(output_dir / f"{self.event_time_sample}tau0{str(self.TAU)[2:]}lsspsth.pdf")
             plt.clf()
 
     def avg_psth(self, output_dir, start_offset, psth_width):
@@ -611,7 +611,7 @@ class OSS:
             else:
                 kilo_y = [kilo_y[i] + psth_y[i] for i in range(len(psth_y))]
 
-            # OSS
+            # LSS
             psth_x, psth_y, _ = self.psth(sorted_spikes, event_sample_time, start_samp_offset=start_offset, end_samp_offset=start_offset + psth_width)
 
             if avg_x == None:
@@ -622,7 +622,7 @@ class OSS:
 
         avg_y = [i / max(avg_y) for i in avg_y]
         kilo_y = [i / max(kilo_y) for i in kilo_y]
-        plt.plot(avg_x, avg_y, label='oss')
+        plt.plot(avg_x, avg_y, label='lss')
         plt.plot(kilo_x, kilo_y, label='ks')
         plt.legend()
         plt.show()
@@ -903,7 +903,7 @@ class OSS:
         self.filter_signal(signal, self.C)
 
 def main() -> int:
-    sorter = OSS()
+    sorter = LSS()
     sorter.run()
     return 0
 

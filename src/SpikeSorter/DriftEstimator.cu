@@ -229,7 +229,7 @@ bool DriftEstimator::loadScalars(const std::string& dir)
 		auto it = p.find(key);
 		if (it == p.end() || it->second.empty()) {
 			std::cout << "[Drift] misc.txt is missing '" << key
-			          << "'; re-run Kilosort4 once to regenerate oss_input/."
+			          << "'; re-run Kilosort4 once to regenerate lss_input/."
 			          << std::endl;
 			return false;
 		}
@@ -346,7 +346,7 @@ auto npF0   = cnpy::npy_load(dir + "ks_F0.npy");
 		    dim(npWe, 0) != m_nSizes || dim(npWe, 1) != m_nC ||
 		    dim(npWe, 2) != m_nFilt) {
 			std::cout << "[Drift] universal-template exports disagree with "
-			             "misc.txt; re-run Kilosort4 to regenerate oss_input/."
+			             "misc.txt; re-run Kilosort4 to regenerate lss_input/."
 			          << std::endl;
 			return false;
 		}
@@ -630,7 +630,7 @@ void DriftEstimator::resolveMatrixOrientation()
 	if (std::min(diffPlain, diffTrans) > 1e-2) {
 		std::cout << "[Drift] WARNING: neither orientation reproduces "
 		             "drift_matrix.npy. sig_interp / iKxx / dshift_last in "
-		             "oss_input/ are probably inconsistent with the build that "
+		             "lss_input/ are probably inconsistent with the build that "
 		             "wrote it. Live estimates will be applied anyway, but "
 		             "verify before trusting them." << std::endl;
 	}
