@@ -1,6 +1,19 @@
 import sys
-import pathlib
+import argparse
 from pathlib import Path
+from lss_install import (EXE_NAME, LAUNCHER, REPO_ROOT, find_lss_exe, missing_exe_message,
+                         print_install)
+
+# Find the exe path before imports
+if Path(sys.argv[0]).stem in ("lss", "run_lss"):
+    _parser = argparse.ArgumentParser(prog="lss", description="Configure and launch the Live Spike Sorter.")
+    _parser.add_argument("--where", action="store_true",
+                         help=f"print which {EXE_NAME} and launcher are used, then exit")
+    if _parser.parse_args().where:
+        _exe = find_lss_exe()
+        print_install(_exe)
+        sys.exit(0 if _exe else 1)
+
 from crop_methods import crop_kilosort_output, parse_bin_meta_file
 from subset_templates import subset_lss_input_inplace, parse_channel_range
 from cmr_groups import CMR_MODES, compute_cmr_groups
@@ -656,14 +669,48 @@ def build_tab(frame, idx):
     f_frame.grid(row=1, column=0, padx=5, pady=5, sticky="w")
     toggle_rerun(idx)
 
-# Finish and error widgets
+# Finish button and status box
 def create_finish_widgets():
-    global finish_button, error_text
+    global finish_button
     finish_button = tk.Button(root, text="Finish", command=finish_and_quit)
     finish_button.grid(row=3, column=0, columnspan=4, padx=5, pady=5)
-    error_text = tk.Text(root, height=4, width=60, fg="red")
-    error_text.grid(row=4, column=0, columnspan=4, padx=5, pady=5)
-    error_text.configure(state="disabled")
+    create_status_box()
+
+# Status box: which exe and launcher are in use
+lss_exe = None          # None if missing
+
+def create_status_box():
+    global status_box
+    # width=1 + sticky "ew": as wide as the sorter tabs above
+    status_box = tk.Text(root, height=4, width=1, wrap="word", font="TkDefaultFont", padx=5, pady=5)
+    status_box.grid(row=4, column=0, columnspan=4, padx=5, pady=(0, 5), sticky="ew")
+    status_box.tag_configure("error", foreground="red")
+    show_status()
+    # Pick up an exe that was built or extracted while the window was open
+    root.bind("<FocusIn>", lambda e: refresh_lss_exe() if e.widget is root else None)
+
+def show_status():
+    status_box.configure(state="normal")
+    status_box.delete("1.0", "end")
+    if lss_exe:
+        path = lss_exe.path
+        if path.is_relative_to(REPO_ROOT):
+            path = path.relative_to(REPO_ROOT)
+        status_box.insert("end", f"Sorter: {path}  ({lss_exe.describe()})\n")
+    else:
+        status_box.insert("end", f"Sorter: {EXE_NAME} NOT FOUND. Extract the release zip into "
+                                 f"bin\\prebuilt, or build from source.\n", "error")
+    status_box.insert("end", f"Launcher: {LAUNCHER}")
+    status_box.configure(state="disabled")
+
+def refresh_lss_exe():
+    """Look for the exe again; report it if it changed."""
+    global lss_exe
+    found = find_lss_exe()
+    if found != lss_exe:
+        lss_exe = found
+        show_status()
+        print_install(lss_exe)
 
 # Can only be set to True if the user clicks Finish
 launch_confirmed = False
@@ -678,6 +725,10 @@ def finish_and_quit():
     errors = input_errors()
     if errors:
         messagebox.showerror("Check settings", "\n".join(errors))
+        return
+    refresh_lss_exe()
+    if lss_exe is None:
+        messagebox.showerror("Sorter not found", missing_exe_message())
         return
     if not check_probes():
         return
@@ -790,6 +841,10 @@ def legacy_sdm_params(state, i):
 
 # Initialize GUI (with state loading and applying)
 def main():
+    global lss_exe
+    lss_exe = find_lss_exe()
+    print_install(lss_exe)
+
     # Load previous state
     state = None
     if STATE_FILE.exists():
@@ -851,46 +906,6 @@ def main():
 
     create_finish_widgets()
     root.mainloop()
-
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-EXE_NAME = "LiveSpikeSorter.exe"
-RELEASE_ZIP_URL = "https://github.com/MShreyasStanford/LiveSpikeSorter/releases/download/main-build/LiveSpikeSorter-win64.zip"
-
-def find_lss_exe():
-    """LSS_EXE if set, else a local source build (bin/build), else a downloaded release (bin/prebuilt)."""
-    candidates = [REPO_ROOT / "bin" / "build" / EXE_NAME, REPO_ROOT / "bin" / "prebuilt" / EXE_NAME]
-    if os.environ.get("LSS_EXE"):
-        candidates.insert(0, Path(os.environ["LSS_EXE"]))
-    for exe in candidates:
-        if exe.is_file():
-            print(f"Using {exe}")
-            return exe
-    # Locations used before bin/build and bin/prebuilt
-    old = [p for p in (REPO_ROOT / "x64" / "RELEASE" / EXE_NAME, REPO_ROOT / "bin" / EXE_NAME) if p.is_file()]
-    hint = (f"\nFound an exe in an old location ({old[0]}). Rebuild from source, or move a downloaded "
-            f"release's files into {REPO_ROOT / 'bin' / 'prebuilt'}.") if old else ""
-    sys.exit(f"{EXE_NAME} not found. Download {RELEASE_ZIP_URL} and extract its files into "
-             f"{REPO_ROOT / 'bin' / 'prebuilt'}, or build it from source (see README.md). "
-             f"Looked in:\n  " + "\n  ".join(str(c) for c in candidates) + hint)
-
-def exe_version(exe):
-    """Version marker that main.cpp compiles into the exe, read without starting it."""
-    data = exe.read_bytes()
-    i = data.find(b"LSS_VERSION=")
-    if i < 0:
-        return None
-    end = data.find(b"\0", i)
-    return data[i + len(b"LSS_VERSION="):end].decode("ascii", "replace")
-
-def check_exe_version(exe):
-    version_file = REPO_ROOT / "VERSION"
-    if not version_file.is_file():
-        return
-    repo_version = version_file.read_text().strip()
-    found = exe_version(exe)
-    if found != repo_version:
-        print(f"WARNING: {exe} is version {found or 'unknown'}, but this checkout is {repo_version}. "
-              f"Download the matching release, rebuild, or `git checkout v{found}`.")
 
 def lss_exe_env():
     """Put the conda env's CUDA/cuDNN DLLs first on PATH, even if it wasn't activated."""
@@ -1052,9 +1067,7 @@ def run_lss_multi():
 
     arguments['--max_lag_ms'] = MAX_LAG_MS
 
-    exe_path = find_lss_exe()
-    check_exe_version(exe_path)
-    cmd = [str(exe_path)]
+    cmd = [str(lss_exe.path)]
     for k, v in arguments.items():
         if isinstance(v, list):
             cmd.append(k)

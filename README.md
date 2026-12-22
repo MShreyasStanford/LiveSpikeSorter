@@ -67,7 +67,7 @@ Needed ONLY if you change the C++/CUDA code.
    - Copy include\*.h to C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v11.8\include\
    - Copy lib\x64\*.lib to C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v11.8\lib\x64\
 3. Open `LiveSpikeSorter.vcxproj`, select  **Release | x64** and build the solution.  
-4. If successful, you should see output in `<repo>\bin\build\LiveSpikeSorter.exe`. The launcher uses this build over `bin\prebuilt\`, and prints which exe it is using.
+4. If successful, you should see output in `<repo>\bin\build\LiveSpikeSorter.exe`. The launcher uses this build over `bin\prebuilt\`.
 
 
 ## Real-Time Output

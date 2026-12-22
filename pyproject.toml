@@ -18,7 +18,7 @@ lss = "run_lss:run_lss_multi"
 
 [tool.setuptools]
 package-dir = { "" = "src/Python" }
-py-modules = ["run_lss", "crop_methods", "subset_templates", "cmr_groups", "sdm_processors", "lss_kilosort"]
+py-modules = ["run_lss", "crop_methods", "subset_templates", "cmr_groups", "sdm_processors", "lss_kilosort", "lss_install"]
 
 [tool.setuptools.dynamic]
 version = { file = "VERSION" }
