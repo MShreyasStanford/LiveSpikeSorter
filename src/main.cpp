@@ -27,8 +27,6 @@ std::atomic<bool> g_retrainRequested{ false };
 #endif
 #define LSS_STR2(x) #x
 #define LSS_STR(x) LSS_STR2(x)
-// run_lss.py reads this marker straight from the .exe bytes to check that the
-// exe matches the launcher, without starting it (the exe asks for elevation).
 static const char kVersionMarker[] = "LSS_VERSION=" LSS_STR(LSS_VERSION);
 
 //Check if we are not in the .exe folder. A bit ugly, but it works

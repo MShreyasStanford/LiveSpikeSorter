@@ -904,7 +904,7 @@ def lss_exe_env():
 def run_lss_multi():
     main()
     if not launch_confirmed:
-        print("Launcher closed without pressing Finish; nothing was run.")
+        print("Launcher closed without pressing Finish - nothing was run.")
         return
 
     # Gather inputs
@@ -1597,10 +1597,10 @@ def curate_lss_input_dir(BASE_PATHS, KS_OUTPUT_DIRS, BIN_FILES,
         sig_interp    = float(ops['settings']['sig_interp'])
         yc_min = float(np.min(yc)); yc_max = float(np.max(yc))
 
-        # --- Universal-template detector for the LIVE drift estimator ---
-        # These come from the snapshot taken mid-Kilosort, not from ops.npy /
+        # --- Universal-template detector for LIVE drift estimator ---
+        # Taken mid-Kilosort
+        #
         # ops.npz -- see snapshot_drift_stage() for why those are the wrong
-        # detector. Without them the C++ estimator refuses to enable itself.
         if drift_snapshot is not None:
             for key in ('ud_wTEMP', 'ud_iC', 'ud_iC2', 'ud_weigh',
                         'ud_ycup', 'ud_xcup', 'ks_F0', 'ks_dshift'):
